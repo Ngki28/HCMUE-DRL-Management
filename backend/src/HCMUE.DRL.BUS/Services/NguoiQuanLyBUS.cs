@@ -243,6 +243,9 @@ public sealed class NguoiQuanLyBUS
         foreach (var p in targets)
         {
             var details = await _chiTietDB.GetByPhieuAsync(p.MaPhieu, ct);
+            if (details.Count == 0)
+                throw new BusinessException($"Phiếu #{p.MaPhieu} ({p.MaSV}) chưa có dữ liệu chi tiết điểm tiêu chí. Vui lòng mở chi tiết phiếu để cập nhật trước khi duyệt cấp lớp.");
+
             // RBTV8: Ensure required-evidence criteria with DiemLopDuyet > 0 have HopLe evidence; otherwise cap to 0
             foreach (var d in details)
             {
@@ -302,6 +305,9 @@ public sealed class NguoiQuanLyBUS
         foreach (var p in targets)
         {
             var details = await _chiTietDB.GetByPhieuAsync(p.MaPhieu, ct);
+            if (details.Count == 0)
+                throw new BusinessException($"Phiếu #{p.MaPhieu} ({p.MaSV}) chưa có dữ liệu chi tiết điểm tiêu chí. Vui lòng kiểm tra trước khi duyệt cấp CVHT.");
+
             foreach (var d in details)
             {
                 var cvhtVal = d.DiemCVHTDuyet ?? d.DiemLopDuyet ?? d.DiemSVTuCham;

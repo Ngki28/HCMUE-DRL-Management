@@ -138,6 +138,8 @@ public sealed class TieuChiBUS
         {
             var parent = simulated.FirstOrDefault(x => string.Equals(x.MaTC, candidate.MaTCCha, StringComparison.OrdinalIgnoreCase))
                 ?? throw new BusinessException($"Không tìm thấy tiêu chuẩn cha '{candidate.MaTCCha}'.");
+            if (parent.MaTCCha is not null || parent.LoaiTieuChi != "TieuChuanChinh")
+                throw new BusinessException("Tiêu chuẩn cha bắt buộc phải là một trong 5 mặt đánh giá gốc (TieuChuanChinh I–V - RBTV3).");
 
             var subSum = simulated
                 .Where(x => string.Equals(x.MaTCCha, parent.MaTC, StringComparison.OrdinalIgnoreCase)

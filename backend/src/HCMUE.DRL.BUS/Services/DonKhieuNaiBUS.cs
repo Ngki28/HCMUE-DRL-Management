@@ -134,8 +134,14 @@ public sealed class DonKhieuNaiBUS
             !string.Equals(manager.LopPhuTrach, don.Lop, StringComparison.OrdinalIgnoreCase))
             throw new BusinessException("Cố vấn học tập chỉ được xử lý đơn phúc khảo của sinh viên thuộc lớp mình phụ trách (RBTV6, RBTV9).", 403);
 
+        if (don.TrangThai is "DaGiaiQuyet" or "TuChoi")
+            throw new BusinessException($"Đơn khiếu nại #{maDon} đã ở trạng thái '{don.TrangThai}', không thể xử lý lại (RBTV9).", 409);
+
         if (string.IsNullOrWhiteSpace(ketQuaXuLy))
             throw new BusinessException("Vui lòng nhập đầy đủ nội dung kết quả xử lý đơn phúc khảo (RBTV9).");
+
+        if (diemMoi.HasValue && (double.IsNaN(diemMoi.Value) || double.IsInfinity(diemMoi.Value)))
+            throw new BusinessException("Điểm điều chỉnh không hợp lệ.");
 
         if (now < don.NgayGui)
             throw new BusinessException("Thời điểm xử lý không được trước thời điểm gửi đơn (RBTV9).");

@@ -48,12 +48,12 @@ public sealed class LichSuDuyetPhieuDB : ILichSuDuyetPhieuDB
             VALUES (@maPhieu, @maNQL, @capDuyet, @thoiGian, @trangThai, @ghiChu);";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maPhieu", ls.MaPhieu);
-        cmd.Parameters.AddWithValue("maNQL", ls.MaNQL);
-        cmd.Parameters.AddWithValue("capDuyet", ls.CapDuyet);
-        cmd.Parameters.AddWithValue("thoiGian", ls.ThoiGianDuyet);
-        cmd.Parameters.AddWithValue("trangThai", ls.TrangThaiDuyet);
-        cmd.Parameters.AddWithValue("ghiChu", (object?)ls.GhiChu ?? DBNull.Value);
+        cmd.AddInt("maPhieu", ls.MaPhieu);
+        cmd.AddVarchar("maNQL", ls.MaNQL);
+        cmd.AddVarchar("capDuyet", ls.CapDuyet);
+        cmd.AddTimestamp("thoiGian", ls.ThoiGianDuyet);
+        cmd.AddVarchar("trangThai", ls.TrangThaiDuyet);
+        cmd.AddVarchar("ghiChu", ls.GhiChu);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 }

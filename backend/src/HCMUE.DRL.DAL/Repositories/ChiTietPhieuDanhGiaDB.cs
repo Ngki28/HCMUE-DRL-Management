@@ -63,12 +63,12 @@ public sealed class ChiTietPhieuDanhGiaDB : IChiTietPhieuDanhGiaDB
                 GhiChu = EXCLUDED.GhiChu;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maPhieu", maPhieu);
-        cmd.Parameters.AddWithValue("maTC", maTC);
-        cmd.Parameters.AddWithValue("diemSV", diemSVTuCham);
-        cmd.Parameters.AddWithValue("diemLop", (object?)diemLopDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("diemCVHT", (object?)diemCVHTDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("ghiChu", (object?)ghiChu ?? DBNull.Value);
+        cmd.AddInt("maPhieu", maPhieu);
+        cmd.AddVarchar("maTC", maTC);
+        cmd.AddDouble("diemSV", diemSVTuCham);
+        cmd.AddDouble("diemLop", diemLopDuyet);
+        cmd.AddDouble("diemCVHT", diemCVHTDuyet);
+        cmd.AddVarchar("ghiChu", ghiChu);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

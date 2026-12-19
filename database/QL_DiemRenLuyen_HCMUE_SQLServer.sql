@@ -209,19 +209,32 @@ GO
 -- ============================================================================
 -- PHẦN 2: CHỈ MỤC CHỌN LỌC (Chuong 6 slide 28 - KHÔNG index đơn lẻ TrangThai)
 -- ============================================================================
-CREATE NONCLUSTERED INDEX IX_SinhVien_Khoa_Lop      ON dbo.SinhVien (Khoa, Lop);
-CREATE NONCLUSTERED INDEX IX_TieuChi_MaTCCha        ON dbo.TieuChi (MaTCCha);
-CREATE NONCLUSTERED INDEX IX_PhieuDanhGia_MaDot     ON dbo.PhieuDanhGia (MaDot);
-CREATE NONCLUSTERED INDEX IX_PhieuDanhGia_MaSV      ON dbo.PhieuDanhGia (MaSV);
-CREATE NONCLUSTERED INDEX IX_ChiTiet_MaTC           ON dbo.ChiTietPhieuDanhGia (MaTC);
-CREATE NONCLUSTERED INDEX IX_MinhChung_MaPhieu_MaTC ON dbo.MinhChungHoatDong (MaPhieu, MaTC);
-CREATE NONCLUSTERED INDEX IX_NguoiQuanLy_Lop        ON dbo.NguoiQuanLy (LopPhuTrach) WHERE LopPhuTrach IS NOT NULL;
-CREATE NONCLUSTERED INDEX IX_LichSu_MaPhieu         ON dbo.LichSuDuyetPhieu (MaPhieu);
-CREATE NONCLUSTERED INDEX IX_LichSu_MaNQL           ON dbo.LichSuDuyetPhieu (MaNQL);
-CREATE NONCLUSTERED INDEX IX_DonKhieuNai_MaPhieu    ON dbo.DonKhieuNai (MaPhieu);
-CREATE NONCLUSTERED INDEX IX_DonKhieuNai_MaSV       ON dbo.DonKhieuNai (MaSV);
-CREATE NONCLUSTERED INDEX IX_DonKhieuNai_MaNQL      ON dbo.DonKhieuNai (MaNQL) WHERE MaNQL IS NOT NULL;
-CREATE NONCLUSTERED INDEX IX_ThongBao_MaSV_NgayTao  ON dbo.ThongBao (MaSV, NgayTao DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SinhVien_Khoa_Lop' AND object_id = OBJECT_ID(N'dbo.SinhVien'))
+    CREATE NONCLUSTERED INDEX IX_SinhVien_Khoa_Lop      ON dbo.SinhVien (Khoa, Lop);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_TieuChi_MaTCCha' AND object_id = OBJECT_ID(N'dbo.TieuChi'))
+    CREATE NONCLUSTERED INDEX IX_TieuChi_MaTCCha        ON dbo.TieuChi (MaTCCha);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PhieuDanhGia_MaDot' AND object_id = OBJECT_ID(N'dbo.PhieuDanhGia'))
+    CREATE NONCLUSTERED INDEX IX_PhieuDanhGia_MaDot     ON dbo.PhieuDanhGia (MaDot);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PhieuDanhGia_MaSV' AND object_id = OBJECT_ID(N'dbo.PhieuDanhGia'))
+    CREATE NONCLUSTERED INDEX IX_PhieuDanhGia_MaSV      ON dbo.PhieuDanhGia (MaSV);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ChiTiet_MaTC' AND object_id = OBJECT_ID(N'dbo.ChiTietPhieuDanhGia'))
+    CREATE NONCLUSTERED INDEX IX_ChiTiet_MaTC           ON dbo.ChiTietPhieuDanhGia (MaTC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_MinhChung_MaPhieu_MaTC' AND object_id = OBJECT_ID(N'dbo.MinhChungHoatDong'))
+    CREATE NONCLUSTERED INDEX IX_MinhChung_MaPhieu_MaTC ON dbo.MinhChungHoatDong (MaPhieu, MaTC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_NguoiQuanLy_Lop' AND object_id = OBJECT_ID(N'dbo.NguoiQuanLy'))
+    CREATE NONCLUSTERED INDEX IX_NguoiQuanLy_Lop        ON dbo.NguoiQuanLy (LopPhuTrach) WHERE LopPhuTrach IS NOT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_LichSu_MaPhieu' AND object_id = OBJECT_ID(N'dbo.LichSuDuyetPhieu'))
+    CREATE NONCLUSTERED INDEX IX_LichSu_MaPhieu         ON dbo.LichSuDuyetPhieu (MaPhieu);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_LichSu_MaNQL' AND object_id = OBJECT_ID(N'dbo.LichSuDuyetPhieu'))
+    CREATE NONCLUSTERED INDEX IX_LichSu_MaNQL           ON dbo.LichSuDuyetPhieu (MaNQL);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_DonKhieuNai_MaPhieu' AND object_id = OBJECT_ID(N'dbo.DonKhieuNai'))
+    CREATE NONCLUSTERED INDEX IX_DonKhieuNai_MaPhieu    ON dbo.DonKhieuNai (MaPhieu);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_DonKhieuNai_MaSV' AND object_id = OBJECT_ID(N'dbo.DonKhieuNai'))
+    CREATE NONCLUSTERED INDEX IX_DonKhieuNai_MaSV       ON dbo.DonKhieuNai (MaSV);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_DonKhieuNai_MaNQL' AND object_id = OBJECT_ID(N'dbo.DonKhieuNai'))
+    CREATE NONCLUSTERED INDEX IX_DonKhieuNai_MaNQL      ON dbo.DonKhieuNai (MaNQL) WHERE MaNQL IS NOT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ThongBao_MaSV_NgayTao' AND object_id = OBJECT_ID(N'dbo.ThongBao'))
+    CREATE NONCLUSTERED INDEX IX_ThongBao_MaSV_NgayTao  ON dbo.ThongBao (MaSV, NgayTao DESC);
 GO
 
 -- ============================================================================
@@ -299,10 +312,10 @@ BEGIN
     SET IDENTITY_INSERT dbo.PhieuDanhGia ON;
     INSERT INTO dbo.PhieuDanhGia (MaPhieu, MaSV, MaDot, NgayNop, DiemSVTuCham, DiemLopDuyet, DiemCVHTDuyet, DiemTruongDuyet, TongDiem, XepLoai, TrangThai, DuongDanBienBan, BienBanTenTep, BienBanDungLuongKB) VALUES
     (1,  '50.01.104.081', 'DOT261', '2026-12-08T10:15:00', 86, NULL, NULL, NULL, 86, N'Tốt',        N'DaNop',      NULL, NULL, NULL),
-    (2,  '50.01.104.109', 'DOT261', '2026-12-07T14:20:00', 92, 92,   NULL, NULL, 92, N'Xuất sắc',   N'LopDaDuyet', N'db://bienban/1/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
-    (3,  '50.01.104.139', 'DOT261', '2026-12-08T09:05:00', 84, 84,   NULL, NULL, 84, N'Tốt',        N'LopDaDuyet', N'db://bienban/2/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
-    (4,  '50.01.104.042', 'DOT261', '2026-12-09T16:40:00', 78, 78,   NULL, NULL, 78, N'Khá',        N'LopDaDuyet', N'db://bienban/3/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
-    (5,  '50.01.104.156', 'DOT261', '2026-12-09T18:10:00', 64, 62,   NULL, NULL, 62, N'Trung bình', N'LopDaDuyet', N'db://bienban/4/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
+    (2,  '50.01.104.109', 'DOT261', '2026-12-07T14:20:00', 92, 92,   NULL, NULL, 92, N'Xuất sắc',   N'LopDaDuyet', N'db://bienban/2/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
+    (3,  '50.01.104.139', 'DOT261', '2026-12-08T09:05:00', 84, 84,   NULL, NULL, 84, N'Tốt',        N'LopDaDuyet', N'db://bienban/3/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
+    (4,  '50.01.104.042', 'DOT261', '2026-12-09T16:40:00', 78, 78,   NULL, NULL, 78, N'Khá',        N'LopDaDuyet', N'db://bienban/4/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
+    (5,  '50.01.104.156', 'DOT261', '2026-12-09T18:10:00', 64, 62,   NULL, NULL, 62, N'Trung bình', N'LopDaDuyet', N'db://bienban/5/BienBanHopLop_CNTTK50A_HK1_2627.pdf', N'BienBanHopLop_CNTTK50A_HK1_2627.pdf', 1),
     (6,  '50.01.104.201', 'DOT261', '2026-12-06T10:00:00', 88, 86,   86,   NULL, 86, N'Tốt',        N'CVHTDaDuyet', N'db://bienban/CNTTK50B/BienBan.pdf', N'BienBan_CNTTK50B_HK1_2627.pdf', 1),
     (7,  '50.01.104.202', 'DOT261', '2026-12-06T11:00:00', 94, 92,   92,   NULL, 92, N'Xuất sắc',   N'CVHTDaDuyet', N'db://bienban/CNTTK50B/BienBan.pdf', N'BienBan_CNTTK50B_HK1_2627.pdf', 1),
     (8,  '50.01.101.011', 'DOT261', '2026-12-06T09:00:00', 90, 90,   90,   NULL, 90, N'Xuất sắc',   N'CVHTDaDuyet', N'db://bienban/TOANK50A/BienBan.pdf', N'BienBan_TOANK50A_HK1_2627.pdf', 1),
@@ -335,9 +348,13 @@ BEGIN
     (2, 'TC_1_1', 12, 12, NULL, NULL), (2, 'TC_1_2', 8, 8, NULL, NULL), (2, 'TC_2_1', 25, 25, NULL, NULL),
     (2, 'TC_3_1', 12, 12, NULL, NULL), (2, 'TC_3_2', 6, 6, NULL, NULL), (2, 'TC_4_1', 20, 20, NULL, NULL),
     (2, 'TC_5_1', 9,  9,  NULL, N'Lớp trưởng CNTT.K50A.'),
-    (18, 'TC_1_1', 12, 12, 12, NULL), (18, 'TC_1_2', 8, 5, 8, N'Đã điều chỉnh +3đ theo phúc khảo.'),
+    (18, 'TC_1_1', 12, 12, 12, NULL), (18, 'TC_1_2', 5, 5, 8, N'Đã điều chỉnh +3đ theo phúc khảo.'),
     (18, 'TC_2_1', 25, 25, 25, NULL), (18, 'TC_3_1', 10, 10, 10, NULL), (18, 'TC_3_2', 6, 6, 6, NULL),
-    (18, 'TC_4_1', 22, 22, 22, NULL), (18, 'TC_5_1', 8, 8, 8, NULL);
+    (18, 'TC_4_1', 22, 22, 22, NULL), (18, 'TC_5_1', 8, 8, 8, NULL),
+    (14, 'TC_1_1', 12, 12, NULL, NULL), (14, 'TC_1_2', 6, 4, NULL, NULL), (14, 'TC_2_1', 25, 25, NULL, NULL), (14, 'TC_3_1', 10, 10, NULL, NULL), (14, 'TC_3_2', 5, 5, NULL, NULL), (14, 'TC_4_1', 20, 20, NULL, NULL), (14, 'TC_5_1', 5, 5, NULL, NULL),
+    (15, 'TC_1_1', 10, 10, NULL, NULL), (15, 'TC_1_2', 0, 0, NULL, NULL), (15, 'TC_2_1', 20, 20, NULL, NULL), (15, 'TC_3_1', 0, 0, NULL, NULL), (15, 'TC_3_2', 0, 0, NULL, NULL), (15, 'TC_4_1', 16, 16, NULL, NULL), (15, 'TC_5_1', 0, 0, NULL, NULL),
+    (16, 'TC_1_1', 12, 12, NULL, NULL), (16, 'TC_1_2', 4, 4, NULL, NULL), (16, 'TC_2_1', 25, 25, NULL, NULL), (16, 'TC_3_1', 10, 10, NULL, NULL), (16, 'TC_3_2', 4, 4, NULL, NULL), (16, 'TC_4_1', 20, 20, NULL, NULL), (16, 'TC_5_1', 4, 4, NULL, NULL),
+    (17, 'TC_1_1', 10, 10, NULL, NULL), (17, 'TC_1_2', 0, 0, NULL, NULL), (17, 'TC_2_1', 20, 20, NULL, NULL), (17, 'TC_3_1', 0, 0, NULL, NULL), (17, 'TC_3_2', 0, 0, NULL, NULL), (17, 'TC_4_1', 0, 0, NULL, NULL), (17, 'TC_5_1', 0, 0, NULL, NULL);
 
     INSERT INTO dbo.MinhChungHoatDong (MaPhieu, MaTC, MoTaHoatDong, TenTep, DuongDan, DinhDang, DungLuongKB, NgayTaiLen, TrangThaiKiemTra, GhiChuKiemTra) VALUES
     (1, 'TC_1_2', N'Giấy chứng nhận Hội thảo AI Khoa CNTT', N'GCN_HoiThao_AI_KhoaCNTT.pdf', N'db://minhchung/1/GCN_HoiThao_AI_KhoaCNTT.pdf', 'PDF', 1180, '2026-12-08T09:40:00', N'HopLe', N'Bản PDF rõ nét.'),

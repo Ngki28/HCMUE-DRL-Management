@@ -49,12 +49,12 @@ public sealed class ThongBaoDB : IThongBaoDB
             VALUES (@maSV, @maDot, @maNQL, @tieuDe, @noiDung, @ngayTao, FALSE);";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maSV", tb.MaSV);
-        cmd.Parameters.AddWithValue("maDot", (object?)tb.MaDot ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("maNQL", (object?)tb.MaNQL ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("tieuDe", tb.TieuDe);
-        cmd.Parameters.AddWithValue("noiDung", tb.NoiDung);
-        cmd.Parameters.AddWithValue("ngayTao", tb.NgayTao);
+        cmd.AddVarchar("maSV", tb.MaSV);
+        cmd.AddVarchar("maDot", tb.MaDot);
+        cmd.AddVarchar("maNQL", tb.MaNQL);
+        cmd.AddVarchar("tieuDe", tb.TieuDe);
+        cmd.AddText("noiDung", tb.NoiDung);
+        cmd.AddTimestamp("ngayTao", tb.NgayTao);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

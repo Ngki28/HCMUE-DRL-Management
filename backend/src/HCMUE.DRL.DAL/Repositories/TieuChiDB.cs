@@ -86,14 +86,14 @@ public sealed class TieuChiDB : ITieuChiDB
 
     private static void Bind(NpgsqlCommand cmd, TieuChiRecord tc)
     {
-        cmd.Parameters.AddWithValue("maTC", tc.MaTC);
-        cmd.Parameters.AddWithValue("maTCCha", (object?)tc.MaTCCha ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("maHienThi", tc.MaHienThi);
-        cmd.Parameters.AddWithValue("tenTC", tc.TenTC);
-        cmd.Parameters.AddWithValue("noiDung", (object?)tc.NoiDung ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("loai", tc.LoaiTieuChi);
-        cmd.Parameters.AddWithValue("min", tc.DiemToiThieu);
-        cmd.Parameters.AddWithValue("max", tc.DiemToiDa);
+        cmd.AddVarchar("maTC", tc.MaTC);
+        cmd.AddVarchar("maTCCha", tc.MaTCCha);
+        cmd.AddVarchar("maHienThi", tc.MaHienThi);
+        cmd.AddVarchar("tenTC", tc.TenTC);
+        cmd.AddText("noiDung", tc.NoiDung);
+        cmd.AddVarchar("loai", tc.LoaiTieuChi);
+        cmd.AddDouble("min", tc.DiemToiThieu);
+        cmd.AddDouble("max", tc.DiemToiDa);
         cmd.Parameters.AddWithValue("yeuCauMC", tc.YeuCauMinhChung);
         cmd.Parameters.AddWithValue("trangThai", tc.TrangThai);
     }

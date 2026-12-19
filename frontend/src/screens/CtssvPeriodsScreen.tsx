@@ -38,7 +38,7 @@ const toForm = (d: DotDanhGia): PeriodForm => ({
 });
 
 export const CtssvPeriodsScreen: React.FC<{
-  setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<void>) => void;
+  setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<boolean>) => void;
 }> = ({ setDirtyGuard }) => {
   const { user } = useAuth();
   const [list, setList] = useState<DotDanhGia[]>([]);
@@ -89,11 +89,11 @@ export const CtssvPeriodsScreen: React.FC<{
     return null;
   };
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<boolean> => {
     const err = validateClient();
     if (err) {
       setAlert({ open: true, msg: err, tone: 'danger' });
-      return;
+      return false;
     }
     try {
       const payload = {
@@ -118,8 +118,10 @@ export const CtssvPeriodsScreen: React.FC<{
         await loadList(updated.maDot);
         setAlert({ open: true, msg: `Đã cập nhật cấu hình đợt ${updated.maDot}.`, tone: 'success' });
       }
+      return true;
     } catch (e) {
       setAlert({ open: true, msg: e instanceof Error ? e.message : 'Lưu cấu hình đợt thất bại.', tone: 'danger' });
+      return false;
     }
   };
 
@@ -389,8 +391,8 @@ export const CtssvPeriodsScreen: React.FC<{
         onSave={async () => {
           const act = dirtyAction;
           setDirtyAction(null);
-          await handleSave();
-          act?.();
+          const ok = await handleSave();
+          if (ok) act?.();
         }}
         onDiscard={() => {
           const act = dirtyAction;

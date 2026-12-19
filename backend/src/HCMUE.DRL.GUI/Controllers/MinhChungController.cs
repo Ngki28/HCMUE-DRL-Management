@@ -25,8 +25,11 @@ public sealed class MinhChungController : ControllerBase
     }
 
     [HttpGet("phieu/{maPhieu:int}")]
-    public async Task<IActionResult> ListBySheet(int maPhieu, [FromQuery] string? maTC = null, CancellationToken ct = default) =>
-        Ok(await _mcBUS.LayDanhSachAsync(maPhieu, maTC, ct));
+    public async Task<IActionResult> ListBySheet(int maPhieu, [FromQuery] string? maTC = null, CancellationToken ct = default)
+    {
+        var user = JwtHelper.ReadUser(User);
+        return Ok(await _mcBUS.LayDanhSachAsync(user, maPhieu, maTC, ct));
+    }
 
     [HttpPost("phieu/{maPhieu:int}")]
     [Authorize(Roles = "SinhVien,CanSuLop")]
@@ -89,7 +92,7 @@ public sealed class MinhChungController : ControllerBase
     {
         var user = JwtHelper.ReadUser(User);
         var file = await _mcBUS.TaiTepMinhChungAsync(user, maMC, ct);
-        Response.Headers.ContentDisposition = $"inline; filename=\"{file.FileName}\"";
+        HeaderHelper.SetInlineFileDisposition(Response, file.FileName);
         return File(file.Data, file.ContentType);
     }
 }

@@ -35,6 +35,16 @@ public sealed class MinhChungHoatDongBUS
         _phieuBUS = phieuBUS;
     }
 
+    public async Task<List<MinhChungHoatDong>> LayDanhSachAsync(AuthUserInfo user, int maPhieu, string? maTC = null, CancellationToken ct = default)
+    {
+        var phieu = await _phieuDB.GetByIdAsync(maPhieu, ct)
+            ?? throw new BusinessException($"Không tìm thấy phiếu đánh giá #{maPhieu}.", 404);
+        EnsureCanViewSheetFile(user, phieu);
+
+        var list = await _mcDB.GetByPhieuAsync(maPhieu, string.IsNullOrWhiteSpace(maTC) ? null : maTC.Trim(), ct);
+        return list.Select(ModelMapper.ToModel).ToList();
+    }
+
     public async Task<List<MinhChungHoatDong>> LayDanhSachAsync(int maPhieu, string? maTC = null, CancellationToken ct = default)
     {
         var list = await _mcDB.GetByPhieuAsync(maPhieu, string.IsNullOrWhiteSpace(maTC) ? null : maTC.Trim(), ct);
@@ -171,6 +181,11 @@ public sealed class MinhChungHoatDongBUS
         {
             throw new BusinessException("Bạn không có quyền rà soát minh chứng.", 403);
         }
+
+        if (vaiTroNQL == "CanSuLop" && phieu.TrangThai is "CVHTDaDuyet" or "TruongDaDuyet")
+            throw new BusinessException("Phiếu đã được CVHT hoặc cấp Trường duyệt, Ban cán sự lớp không thể thay đổi trạng thái minh chứng (RBTV7).", 403);
+        if (vaiTroNQL == "CoVanHocTap" && phieu.TrangThai == "TruongDaDuyet")
+            throw new BusinessException("Phiếu đã được cấp Trường phê duyệt, không thể thay đổi trạng thái minh chứng trực tiếp (RBTV7).", 403);
 
         await _mcDB.UpdateReviewAsync(maMC, trangThaiKiemTra, ghiChuKiemTra?.Trim(), ct);
         var updated = await _mcDB.GetByIdAsync(maMC, ct);

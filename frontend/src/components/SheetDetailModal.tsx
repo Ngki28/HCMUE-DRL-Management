@@ -20,8 +20,14 @@ export const SheetDetailModal: React.FC<{
   const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>('');
 
-  const canEdit =
+  const isRoleAllowed =
     viewerRole === 'CanSuLop' || viewerRole === 'CoVanHocTap' || viewerRole === 'ChuyenVienCTHSSV';
+  const canEdit =
+    isRoleAllowed &&
+    (!sheet ||
+      (viewerRole === 'ChuyenVienCTHSSV') ||
+      (viewerRole === 'CoVanHocTap' && sheet.trangThai !== 'TruongDaDuyet' && sheet.trangThai !== 'Nhap') ||
+      (viewerRole === 'CanSuLop' && sheet.trangThai !== 'CVHTDaDuyet' && sheet.trangThai !== 'TruongDaDuyet'));
 
   const load = async () => {
     if (!maPhieu) return;
@@ -262,7 +268,7 @@ export const SheetDetailModal: React.FC<{
           )}
         </div>
         <div className="modal-footer">
-          {canEdit && sheet && sheet.trangThai !== 'TruongDaDuyet' && (
+          {canEdit && sheet && (
             <button className="btn btn-primary" disabled={saving} onClick={() => void handleSaveScores()}>
               {saving ? 'Đang lưu...' : 'Lưu điểm duyệt'}
             </button>

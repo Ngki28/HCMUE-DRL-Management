@@ -47,9 +47,9 @@ public sealed class DotDanhGiaDB : IDotDanhGiaDB
             WHERE HocKy = @hocKy AND NamHoc = @namHoc AND (@exclude IS NULL OR MaDot <> @exclude);";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("hocKy", (short)hocKy);
-        cmd.Parameters.AddWithValue("namHoc", namHoc);
-        cmd.Parameters.AddWithValue("exclude", (object?)excludeMaDot ?? DBNull.Value);
+        cmd.AddSmallInt("hocKy", (short)hocKy);
+        cmd.AddVarchar("namHoc", namHoc);
+        cmd.AddVarchar("exclude", excludeMaDot);
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct)) > 0;
     }
 
@@ -69,14 +69,14 @@ public sealed class DotDanhGiaDB : IDotDanhGiaDB
             VALUES (@maDot, @tenDot, @hocKy, @namHoc, @ngayBatDau, @ngayKetThuc, @hanKhieuNai, @trangThai);";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maDot", dot.MaDot);
-        cmd.Parameters.AddWithValue("tenDot", dot.TenDot);
-        cmd.Parameters.AddWithValue("hocKy", (short)dot.HocKy);
-        cmd.Parameters.AddWithValue("namHoc", dot.NamHoc);
-        cmd.Parameters.AddWithValue("ngayBatDau", dot.NgayBatDau);
-        cmd.Parameters.AddWithValue("ngayKetThuc", dot.NgayKetThuc);
-        cmd.Parameters.AddWithValue("hanKhieuNai", dot.HanKhieuNai);
-        cmd.Parameters.AddWithValue("trangThai", dot.TrangThai);
+        cmd.AddVarchar("maDot", dot.MaDot);
+        cmd.AddVarchar("tenDot", dot.TenDot);
+        cmd.AddSmallInt("hocKy", (short)dot.HocKy);
+        cmd.AddVarchar("namHoc", dot.NamHoc);
+        cmd.AddTimestamp("ngayBatDau", dot.NgayBatDau);
+        cmd.AddTimestamp("ngayKetThuc", dot.NgayKetThuc);
+        cmd.AddTimestamp("hanKhieuNai", dot.HanKhieuNai);
+        cmd.AddVarchar("trangThai", dot.TrangThai);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
@@ -90,14 +90,14 @@ public sealed class DotDanhGiaDB : IDotDanhGiaDB
             WHERE MaDot = @maDot;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maDot", dot.MaDot);
-        cmd.Parameters.AddWithValue("tenDot", dot.TenDot);
-        cmd.Parameters.AddWithValue("hocKy", (short)dot.HocKy);
-        cmd.Parameters.AddWithValue("namHoc", dot.NamHoc);
-        cmd.Parameters.AddWithValue("ngayBatDau", dot.NgayBatDau);
-        cmd.Parameters.AddWithValue("ngayKetThuc", dot.NgayKetThuc);
-        cmd.Parameters.AddWithValue("hanKhieuNai", dot.HanKhieuNai);
-        cmd.Parameters.AddWithValue("trangThai", dot.TrangThai);
+        cmd.AddVarchar("maDot", dot.MaDot);
+        cmd.AddVarchar("tenDot", dot.TenDot);
+        cmd.AddSmallInt("hocKy", (short)dot.HocKy);
+        cmd.AddVarchar("namHoc", dot.NamHoc);
+        cmd.AddTimestamp("ngayBatDau", dot.NgayBatDau);
+        cmd.AddTimestamp("ngayKetThuc", dot.NgayKetThuc);
+        cmd.AddTimestamp("hanKhieuNai", dot.HanKhieuNai);
+        cmd.AddVarchar("trangThai", dot.TrangThai);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

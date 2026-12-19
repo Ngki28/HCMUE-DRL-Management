@@ -76,7 +76,7 @@ public sealed class DonKhieuNaiController : ControllerBase
     {
         var user = JwtHelper.ReadUser(User);
         var file = await _donBUS.TaiMinhChungBoSungAsync(user, maDon, ct);
-        Response.Headers.ContentDisposition = $"inline; filename=\"{file.FileName}\"";
+        HeaderHelper.SetInlineFileDisposition(Response, file.FileName);
         return File(file.Data, file.ContentType);
     }
 }

@@ -25,8 +25,8 @@ public sealed class MinhChungHoatDongDB : IMinhChungHoatDongDB
         var list = new List<MinhChungHoatDongRecord>();
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maPhieu", maPhieu);
-        cmd.Parameters.AddWithValue("maTC", (object?)maTC ?? DBNull.Value);
+        cmd.AddInt("maPhieu", maPhieu);
+        cmd.AddVarchar("maTC", maTC);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
             list.Add(Map(r));
@@ -79,17 +79,17 @@ public sealed class MinhChungHoatDongDB : IMinhChungHoatDongDB
             RETURNING MaMC;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maPhieu", mc.MaPhieu);
-        cmd.Parameters.AddWithValue("maTC", mc.MaTC);
-        cmd.Parameters.AddWithValue("moTa", (object?)mc.MoTaHoatDong ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("tenTep", mc.TenTep);
-        cmd.Parameters.AddWithValue("duongDan", mc.DuongDan);
-        cmd.Parameters.AddWithValue("dinhDang", mc.DinhDang);
-        cmd.Parameters.AddWithValue("size", mc.DungLuongKB);
-        cmd.Parameters.AddWithValue("data", (object?)fileData ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("ngayTaiLen", mc.NgayTaiLen);
-        cmd.Parameters.AddWithValue("trangThai", mc.TrangThaiKiemTra);
-        cmd.Parameters.AddWithValue("ghiChu", (object?)mc.GhiChuKiemTra ?? DBNull.Value);
+        cmd.AddInt("maPhieu", mc.MaPhieu);
+        cmd.AddVarchar("maTC", mc.MaTC);
+        cmd.AddVarchar("moTa", mc.MoTaHoatDong);
+        cmd.AddVarchar("tenTep", mc.TenTep);
+        cmd.AddVarchar("duongDan", mc.DuongDan);
+        cmd.AddVarchar("dinhDang", mc.DinhDang);
+        cmd.AddInt("size", mc.DungLuongKB);
+        cmd.AddBytea("data", fileData);
+        cmd.AddTimestamp("ngayTaiLen", mc.NgayTaiLen);
+        cmd.AddVarchar("trangThai", mc.TrangThaiKiemTra);
+        cmd.AddVarchar("ghiChu", mc.GhiChuKiemTra);
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
     }
 
@@ -106,14 +106,14 @@ public sealed class MinhChungHoatDongDB : IMinhChungHoatDongDB
             WHERE MaMC = @maMC;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maMC", maMC);
-        cmd.Parameters.AddWithValue("tenTep", tenTep);
-        cmd.Parameters.AddWithValue("duongDan", duongDan);
-        cmd.Parameters.AddWithValue("dinhDang", dinhDang);
-        cmd.Parameters.AddWithValue("size", dungLuongKB);
-        cmd.Parameters.AddWithValue("data", fileData);
-        cmd.Parameters.AddWithValue("moTa", (object?)moTaHoatDong ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("now", DateTime.Now);
+        cmd.AddInt("maMC", maMC);
+        cmd.AddVarchar("tenTep", tenTep);
+        cmd.AddVarchar("duongDan", duongDan);
+        cmd.AddVarchar("dinhDang", dinhDang);
+        cmd.AddInt("size", dungLuongKB);
+        cmd.AddBytea("data", fileData);
+        cmd.AddVarchar("moTa", moTaHoatDong);
+        cmd.AddTimestamp("now", DateTime.Now);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
@@ -125,9 +125,9 @@ public sealed class MinhChungHoatDongDB : IMinhChungHoatDongDB
             WHERE MaMC = @maMC;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maMC", maMC);
-        cmd.Parameters.AddWithValue("trangThai", trangThaiKiemTra);
-        cmd.Parameters.AddWithValue("ghiChu", (object?)ghiChuKiemTra ?? DBNull.Value);
+        cmd.AddInt("maMC", maMC);
+        cmd.AddVarchar("trangThai", trangThaiKiemTra);
+        cmd.AddVarchar("ghiChu", ghiChuKiemTra);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

@@ -17,7 +17,7 @@ const newChildForm = (parentMaTC: string): TieuChi => ({
 });
 
 export const CtssvCriteriaScreen: React.FC<{
-  setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<void>) => void;
+  setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<boolean>) => void;
 }> = ({ setDirtyGuard }) => {
   const [list, setList] = useState<TieuChi[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -83,14 +83,14 @@ export const CtssvCriteriaScreen: React.FC<{
     return { parent, subSum };
   }, [form.maTCCha, list, roots]);
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<boolean> => {
     if (!form.maHienThi.trim() || !form.tenTC.trim()) {
       setAlert({ open: true, msg: 'Mã hiển thị và Tên tiêu chí không được để trống.', tone: 'danger' });
-      return;
+      return false;
     }
     if (form.diemToiThieu > form.diemToiDa) {
       setAlert({ open: true, msg: 'Điểm tối thiểu không được lớn hơn điểm tối đa (RBTV3).', tone: 'danger' });
-      return;
+      return false;
     }
     try {
       if (isNew) {
@@ -105,8 +105,10 @@ export const CtssvCriteriaScreen: React.FC<{
         await loadList(updated.maTC);
         setAlert({ open: true, msg: `Đã cập nhật tiêu chí '${updated.maHienThi}' thành công.`, tone: 'success' });
       }
+      return true;
     } catch (e) {
       setAlert({ open: true, msg: e instanceof Error ? e.message : 'Lưu tiêu chí thất bại.', tone: 'danger' });
+      return false;
     }
   };
 
@@ -401,8 +403,8 @@ export const CtssvCriteriaScreen: React.FC<{
         onSave={async () => {
           const act = dirtyAction;
           setDirtyAction(null);
-          await handleSave();
-          act?.();
+          const ok = await handleSave();
+          if (ok) act?.();
         }}
         onDiscard={() => {
           const act = dirtyAction;

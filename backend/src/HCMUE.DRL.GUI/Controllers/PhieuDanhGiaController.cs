@@ -84,7 +84,7 @@ public sealed class PhieuDanhGiaController : ControllerBase
     {
         var user = JwtHelper.ReadUser(User);
         var file = await _nqlBUS.TaiBienBanAsync(user, maPhieu, ct);
-        Response.Headers.ContentDisposition = $"inline; filename=\"{file.FileName}\"";
+        HeaderHelper.SetInlineFileDisposition(Response, file.FileName);
         return File(file.Data, file.ContentType);
     }
 }

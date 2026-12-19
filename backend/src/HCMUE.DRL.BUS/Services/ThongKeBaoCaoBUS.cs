@@ -274,7 +274,8 @@ public sealed class ThongKeBaoCaoBUS
             .ToDictionary(s => s.MaSV, StringComparer.OrdinalIgnoreCase);
 
         using var wb = new XLWorkbook();
-        var ws = wb.Worksheets.Add($"BangDiem_{lop}");
+        var safeLop = SanitizeWorksheetName($"BangDiem_{lop}");
+        var ws = wb.Worksheets.Add(safeLop);
 
         ws.Cell(1, 1).Value = $"BẢNG ĐIỂM RÈN LUYỆN LỚP {lop} – {dot.TenDot}";
         ws.Cell(1, 1).Style.Font.Bold = true;
@@ -314,5 +315,17 @@ public sealed class ThongKeBaoCaoBUS
             ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             Data = ms.ToArray()
         };
+    }
+
+    private static string SanitizeWorksheetName(string name)
+    {
+        var invalid = new[] { '\\', '/', '?', '*', '[', ']', ':' };
+        var cleaned = name;
+        foreach (var ch in invalid)
+            cleaned = cleaned.Replace(ch, '_');
+        cleaned = cleaned.Trim().Trim('\'');
+        if (string.IsNullOrWhiteSpace(cleaned))
+            cleaned = "BangDiem";
+        return cleaned.Length > 31 ? cleaned[..31] : cleaned;
     }
 }

@@ -136,7 +136,7 @@ export const SvResultAppealScreen: React.FC = () => {
                         <td className="td-center">{p.diemSVTuCham}</td>
                         <td className="td-center">{p.diemLopDuyet ?? '-'}</td>
                         <td className="td-center">{p.diemCVHTDuyet ?? '-'}</td>
-                        <td className="td-center"><strong>{p.diemTruongDuyet ?? p.tongDiem}</strong></td>
+                        <td className="td-center"><strong>{p.diemTruongDuyet != null ? p.diemTruongDuyet : '-'}</strong></td>
                         <td className={`td-center ${rankClass(p.xepLoai)}`}>{p.xepLoai || '-'}</td>
                         <td className="td-center">{formatDateVN(p.hanKhieuNai)}</td>
                         <td className="td-center">

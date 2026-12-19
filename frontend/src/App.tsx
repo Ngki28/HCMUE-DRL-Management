@@ -18,13 +18,13 @@ import { ScreenId } from './types';
 const AppContent: React.FC = () => {
   const { user, activeScreen, setActiveScreen, logout } = useAuth();
   const [evidenceFilterTC, setEvidenceFilterTC] = useState<string | undefined>(undefined);
-  const dirtyRef = useRef<{ isDirty: boolean; saveFn: () => Promise<void> }>({
+  const dirtyRef = useRef<{ isDirty: boolean; saveFn: () => Promise<boolean> }>({
     isDirty: false,
-    saveFn: async () => undefined,
+    saveFn: async () => true,
   });
   const [pendingNav, setPendingNav] = useState<ScreenId | 'LOGOUT' | null>(null);
 
-  const setDirtyGuard = (isDirty: boolean, saveFn: () => Promise<void>) => {
+  const setDirtyGuard = (isDirty: boolean, saveFn: () => Promise<boolean>) => {
     dirtyRef.current = { isDirty, saveFn };
   };
 
@@ -96,8 +96,8 @@ const AppContent: React.FC = () => {
         onSave={async () => {
           const target = pendingNav;
           setPendingNav(null);
-          await dirtyRef.current.saveFn();
-          if (target) proceedNav(target);
+          const ok = await dirtyRef.current.saveFn();
+          if (ok && target) proceedNav(target);
         }}
         onDiscard={() => {
           const target = pendingNav;

@@ -88,6 +88,7 @@ if (args.Contains("--init-db", StringComparer.OrdinalIgnoreCase))
     if (string.IsNullOrWhiteSpace(connectionString))
     {
         Console.Error.WriteLine("[ERROR] Chưa cấu hình DATABASE_URL. Hãy sao chép .env.example thành .env và điền chuỗi kết nối Neon PostgreSQL.");
+        Environment.ExitCode = 1;
         return;
     }
 

@@ -320,4 +320,106 @@ public sealed class DrlBusinessTests
         var classXlsx = await f.TkBus.XuatBangDiemLopExcelAsync("CNTT.K50A", "DOT261");
         Assert.True(classXlsx.Data.Length > 1000 && classXlsx.Data[0] == (byte)'P' && classXlsx.Data[1] == (byte)'K');
     }
+
+    [Fact]
+    public async Task Security_And_StateGuards_BlockIdor_FinalizedAppealReopen_And_StaleEdits()
+    {
+        var f = CreateFixture();
+        var t = new DateTime(2026, 12, 10);
+        var p = await f.PhieuBus.LuuTuDanhGiaSVAsync("SV01", "DOT261", new List<ScoreItemInput>
+        {
+            new() { MaTC = "TC_1_1", Diem = 12 },
+            new() { MaTC = "TC_1_2", Diem = 6 },
+            new() { MaTC = "TC_2_1", Diem = 25 },
+        }, submit: true, nowOverride: t);
+
+        var sv1 = new AuthUserInfo { UserId = "SV01", MaSV = "SV01", VaiTro = "SinhVien", Lop = "CNTT.K50A" };
+        var sv2 = new AuthUserInfo { UserId = "SV02", MaSV = "SV02", VaiTro = "SinhVien", Lop = "CNTT.K50B" };
+        var bcs = new AuthUserInfo { UserId = "BCS_A", VaiTro = "CanSuLop", LopPhuTrach = "CNTT.K50A" };
+        var cvht = new AuthUserInfo { UserId = "CVHT_A", VaiTro = "CoVanHocTap", LopPhuTrach = "CNTT.K50A" };
+        var cthssv = new AuthUserInfo { UserId = "CTHSSV_1", VaiTro = "ChuyenVienCTHSSV" };
+
+        var mc = await f.McBus.ThemMinhChungAsync("SV01", p.MaPhieu, "TC_1_2", "NCKH", "nckh.pdf", ValidPdf, t);
+
+        // IDOR: SV02 cannot list SV01's evidence
+        await Assert.ThrowsAsync<BusinessException>(() => f.McBus.LayDanhSachAsync(sv2, p.MaPhieu));
+        // SV01 and scoped BCS can list it
+        Assert.Single(await f.McBus.LayDanhSachAsync(sv1, p.MaPhieu));
+        Assert.Single(await f.McBus.LayDanhSachAsync(bcs, p.MaPhieu));
+
+        // Approve through to CVHTDaDuyet
+        await f.NqlBus.UploadBienBanLopAsync(bcs, "DOT261", "BienBan.pdf", ValidPdf);
+        await f.McBus.KiemTraMinhChungAsync("CanSuLop", "CNTT.K50A", mc.MaMC, "HopLe", "Đạt");
+        await f.NqlBus.DuyetCapLopAsync(bcs, "DOT261", new() { p.MaPhieu }, "OK");
+        await f.NqlBus.DuyetCapCVHTAsync(cvht, "DOT261", new() { p.MaPhieu }, "OK");
+
+        // BCS cannot mutate evidence or scores after CVHTDaDuyet
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            f.McBus.KiemTraMinhChungAsync("CanSuLop", "CNTT.K50A", mc.MaMC, "KhongHopLe", "Flip"));
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            f.PhieuBus.CapNhatDiemCapDuyetAsync(p.MaPhieu, "CanSuLop", "CNTT.K50A", new() { new() { MaTC = "TC_1_1", Diem = 5 } }));
+
+        // School publishes -> TruongDaDuyet
+        await f.NqlBus.PheDuyetTongHopTruongAsync(cthssv, "DOT261");
+
+        // CVHT cannot mutate evidence or scores after TruongDaDuyet
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            f.McBus.KiemTraMinhChungAsync("CoVanHocTap", "CNTT.K50A", mc.MaMC, "KhongHopLe", "Flip"));
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            f.PhieuBus.CapNhatDiemCapDuyetAsync(p.MaPhieu, "CoVanHocTap", "CNTT.K50A", new() { new() { MaTC = "TC_1_1", Diem = 5 } }));
+
+        // Appeal cannot be double-resolved after DaGiaiQuyet
+        var don = await f.DonBus.TaoDonKhieuNaiAsync("SV01", p.MaPhieu, "TC_1_1", "Xem xét", null, null, new DateTime(2026, 12, 28));
+        await f.DonBus.XuLyPhucKhaoAsync(cthssv, don.MaDon, true, "Chấp nhận", 12, new DateTime(2026, 12, 29));
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            f.DonBus.XuLyPhucKhaoAsync(cthssv, don.MaDon, false, "Đổi ý", null, new DateTime(2026, 12, 30)));
+    }
+
+    [Fact]
+    public async Task EmptyDetailsGuard_Depth3Criteria_DbConfig_And_ExcelSanitization()
+    {
+        var f = CreateFixture();
+        var bcs = new AuthUserInfo { UserId = "BCS_A", VaiTro = "CanSuLop", LopPhuTrach = "CNTT.K50A" };
+        var cvht = new AuthUserInfo { UserId = "CVHT_A", VaiTro = "CoVanHocTap", LopPhuTrach = "CNTT.K50A" };
+
+        // Sheet with LopDaDuyet and ZERO ChiTietPhieuDanhGia must NOT wipe to 0
+        f.Store.Phieus.Add(new PhieuDanhGiaRecord
+        {
+            MaPhieu = 999, MaSV = "SV01", HoTenSV = "Ngô Gia Kiệt", Lop = "CNTT.K50A", Khoa = "CNTT",
+            MaDot = "DOT261", TenDot = "HK1", TrangThaiDot = "DangMo",
+            DiemSVTuCham = 80, DiemLopDuyet = 80, TongDiem = 80, XepLoai = "Tốt",
+            TrangThai = "LopDaDuyet", DuongDanBienBan = "db://bienban/999/bb.pdf"
+        });
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            f.NqlBus.DuyetCapCVHTAsync(cvht, "DOT261", new() { 999 }, "Duyệt"));
+        Assert.Equal(80, f.Store.Phieus.Single(x => x.MaPhieu == 999).TongDiem);
+
+        // Depth-3 criteria rejected (MaTCCha must be TieuChuanChinh)
+        await Assert.ThrowsAsync<BusinessException>(() => f.TcBus.ThemTieuChiAsync(new TieuChi
+        {
+            MaTC = "TC_1_1_1", MaTCCha = "TC_1_1", MaHienThi = "1.1.1", TenTC = "Lồng cấp 3",
+            LoaiTieuChi = "TieuChiCon", DiemToiThieu = 0, DiemToiDa = 2, TrangThai = true
+        }));
+
+        // DbConfig parses Neon verify-full & channel_binding=require
+        var conn = HCMUE.DRL.DAL.Database.DbConfig.NormalizeConnectionString(
+            "postgresql://user:p%40ss@ep-demo.neon.tech/neondb?sslmode=verify-full&channel_binding=require");
+        Assert.Contains("Ssl Mode=VerifyFull", conn, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Channel Binding=Require", conn, StringComparison.OrdinalIgnoreCase);
+
+        // Excel worksheet sanitization for long class name with forbidden characters
+        var classXlsx = await f.TkBus.XuatBangDiemLopExcelAsync("CNTT/K50A:Lớp_Đặc_Biệt_Rất_Dài_2026[1]", "DOT261");
+        Assert.True(classXlsx.Data.Length > 1000 && classXlsx.Data[0] == (byte)'P' && classXlsx.Data[1] == (byte)'K');
+
+        // Draft sheet cannot be scored by CVHT
+        f.Store.Phieus.Add(new PhieuDanhGiaRecord
+        {
+            MaPhieu = 1000, MaSV = "SV03", HoTenSV = "Lê B", Lop = "CNTT.K50A", Khoa = "CNTT",
+            MaDot = "DOT261", TenDot = "HK1", TrangThaiDot = "DangMo",
+            DiemSVTuCham = 0, TongDiem = 0, TrangThai = "Nhap"
+        });
+        await Assert.ThrowsAsync<BusinessException>(() =>
+            f.PhieuBus.CapNhatDiemCapDuyetAsync(1000, "CoVanHocTap", "CNTT.K50A", new() { new() { MaTC = "TC_1_1", Diem = 5 } }));
+        _ = bcs;
+    }
 }

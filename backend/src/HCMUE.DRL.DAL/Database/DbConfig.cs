@@ -50,10 +50,18 @@ public sealed class DbConfig
                 var kv = part.Split('=', 2);
                 var key = Uri.UnescapeDataString(kv[0]).ToLowerInvariant();
                 var val = kv.Length > 1 ? Uri.UnescapeDataString(kv[1]) : string.Empty;
-                if (key == "sslmode" && Enum.TryParse<SslMode>(val, ignoreCase: true, out var mode))
-                    builder.SslMode = mode;
-                else if (key == "channel_binding" && Enum.TryParse<ChannelBinding>(val, ignoreCase: true, out var cb))
-                    builder.ChannelBinding = cb;
+                if (key == "sslmode")
+                {
+                    var normalizedMode = val.Replace("-", string.Empty);
+                    if (Enum.TryParse<SslMode>(normalizedMode, ignoreCase: true, out var mode))
+                        builder.SslMode = mode;
+                }
+                else if (key == "channel_binding")
+                {
+                    var normalizedCb = val.Replace("-", string.Empty);
+                    if (Enum.TryParse<ChannelBinding>(normalizedCb, ignoreCase: true, out var cb))
+                        builder.ChannelBinding = cb;
+                }
             }
         }
 
@@ -79,7 +87,12 @@ public sealed class DbConfig
                 if (idx <= 0)
                     continue;
                 var key = line[..idx].Trim();
-                var value = line[(idx + 1)..].Trim().Trim('"');
+                var value = line[(idx + 1)..].Trim();
+                if ((value.StartsWith('"') && value.EndsWith('"') && value.Length >= 2) ||
+                    (value.StartsWith('\'') && value.EndsWith('\'') && value.Length >= 2))
+                {
+                    value = value[1..^1];
+                }
                 if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
                 {
                     Environment.SetEnvironmentVariable(key, value);

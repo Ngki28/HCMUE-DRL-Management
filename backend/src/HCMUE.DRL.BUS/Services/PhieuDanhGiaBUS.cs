@@ -220,6 +220,10 @@ public sealed class PhieuDanhGiaBUS
 
         if (phieuRec.TrangThai == "TruongDaDuyet" && vaiTroNQL != "ChuyenVienCTHSSV")
             throw new BusinessException("Phiếu đã được phê duyệt cấp Trường, không thể chỉnh sửa trực tiếp (RBTV7).", 403);
+        if (vaiTroNQL == "CanSuLop" && phieuRec.TrangThai == "CVHTDaDuyet")
+            throw new BusinessException("Phiếu đã được CVHT xác nhận duyệt, Ban cán sự lớp không thể chỉnh sửa điểm (RBTV6, RBTV7).", 403);
+        if (vaiTroNQL == "CoVanHocTap" && phieuRec.TrangThai == "Nhap")
+            throw new BusinessException("Phiếu đang ở trạng thái Nháp (sinh viên chưa nộp), CVHT chưa thể chấm duyệt.", 400);
 
         var allCriteria = await _tieuChiDB.GetAllAsync(false, ct);
         var tcMap = allCriteria.ToDictionary(c => c.MaTC, StringComparer.OrdinalIgnoreCase);
@@ -259,8 +263,19 @@ public sealed class PhieuDanhGiaBUS
         else
             phieuRec.DiemCVHTDuyet = calc.TongDiem;
 
-        phieuRec.TongDiem = calc.TongDiem;
-        phieuRec.XepLoai = calc.XepLoai;
+        if (vaiTroNQL == "CanSuLop" && phieuRec.DiemCVHTDuyet is not null)
+        {
+            var eff = ScoringEngine.TinhDiemHieuLuc(allCriteria, updatedDetails, phieuRec.TrangThai);
+            phieuRec.TongDiem = eff.TongDiem;
+            phieuRec.XepLoai = eff.XepLoai;
+        }
+        else
+        {
+            phieuRec.TongDiem = calc.TongDiem;
+            phieuRec.XepLoai = calc.XepLoai;
+        }
+        if (vaiTroNQL == "ChuyenVienCTHSSV" && phieuRec.TrangThai == "TruongDaDuyet")
+            phieuRec.DiemTruongDuyet = calc.TongDiem;
         await _phieuDB.UpdateScoresAndStatusAsync(phieuRec, ct);
 
         return await BuildFullModelAsync(phieuRec, DateTime.Now, ct);

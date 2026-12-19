@@ -46,6 +46,7 @@ export const CvhtAppealsScreen: React.FC = () => {
   }, []);
 
   const selected = list.find((d) => d.maDon === selectedId) || null;
+  const isFinalized = selected?.trangThai === 'DaGiaiQuyet' || selected?.trangThai === 'TuChoi';
   const pendingCount = list.filter((d) => d.trangThai === 'ChoXuLy' || d.trangThai === 'DangXuLy').length;
 
   const estimatedTotal = (() => {
@@ -57,10 +58,19 @@ export const CvhtAppealsScreen: React.FC = () => {
   })();
 
   const handleResolve = async (chapNhan: boolean) => {
-    if (!selected) return;
+    if (!selected || isFinalized) return;
     if (!resultText.trim()) {
       setAlert({ open: true, msg: 'Vui lòng nhập đầy đủ nội dung kết quả xử lý (RBTV9).', tone: 'danger' });
       return;
+    }
+    if (chapNhan && decision === 'accept' && selected.maTC) {
+      const parsed = Number(newScore);
+      const min = selected.diemToiThieuTC ?? 0;
+      const max = selected.diemToiDaTC ?? 100;
+      if (newScore.trim() === '' || Number.isNaN(parsed) || parsed < min || parsed > max) {
+        setAlert({ open: true, msg: `Điểm điều chỉnh phải nằm trong khoảng [${min}, ${max}] (RBTV4).`, tone: 'danger' });
+        return;
+      }
     }
     setBusy(true);
     try {
@@ -207,10 +217,19 @@ export const CvhtAppealsScreen: React.FC = () => {
                   </div>
                 </div>
 
+                {isFinalized && (
+                  <div className="notice-success">
+                    Đơn đã hoàn tất xử lý ({labelTrangThaiDon(selected.trangThai)})
+                    {selected.tenNQL ? ` bởi ${selected.tenNQL}` : ''}
+                    {selected.ngayXuLy ? ` ngày ${formatDateVN(selected.ngayXuLy)}` : ''}. Không thể chỉnh sửa lại quyết định (RBTV9).
+                  </div>
+                )}
+
                 <div className="form-row">
                   <label className="form-label">Quyết định xử lý (*):</label>
                   <select
                     className="select"
+                    disabled={isFinalized}
                     value={decision}
                     onChange={(e) => setDecision(e.target.value as 'accept' | 'keep')}
                   >
@@ -226,6 +245,7 @@ export const CvhtAppealsScreen: React.FC = () => {
                       <input
                         type="number"
                         className="input input-score"
+                        disabled={isFinalized}
                         min={selected.diemToiThieuTC ?? 0}
                         max={selected.diemToiDaTC ?? 100}
                         step={0.5}
@@ -247,6 +267,7 @@ export const CvhtAppealsScreen: React.FC = () => {
                   <textarea
                     className="textarea"
                     rows={4}
+                    disabled={isFinalized}
                     value={resultText}
                     onChange={(e) => setResultText(e.target.value)}
                     placeholder="Ghi rõ căn cứ, điểm điều chỉnh (nếu có) hoặc lý do giữ nguyên/từ chối..."
@@ -254,10 +275,10 @@ export const CvhtAppealsScreen: React.FC = () => {
                 </div>
 
                 <div className="action-bar" style={{ justifyContent: 'flex-end' }}>
-                  <button className="btn btn-danger" disabled={busy} onClick={() => void handleResolve(false)}>
+                  <button className="btn btn-danger" disabled={busy || isFinalized} onClick={() => void handleResolve(false)}>
                     Từ chối đơn
                   </button>
-                  <button className="btn btn-primary" disabled={busy} onClick={() => void handleResolve(true)}>
+                  <button className="btn btn-primary" disabled={busy || isFinalized} onClick={() => void handleResolve(true)}>
                     Xác nhận giải quyết
                   </button>
                 </div>

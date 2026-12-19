@@ -65,9 +65,9 @@ public sealed class PhieuDanhGiaDB : IPhieuDanhGiaDB
         var list = new List<PhieuDanhGiaRecord>();
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maDot", maDot);
-        cmd.Parameters.AddWithValue("khoa", (object?)khoa ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("lop", (object?)lop ?? DBNull.Value);
+        cmd.AddVarchar("maDot", maDot);
+        cmd.AddVarchar("khoa", khoa);
+        cmd.AddVarchar("lop", lop);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
             list.Add(Map(r));
@@ -82,17 +82,17 @@ public sealed class PhieuDanhGiaDB : IPhieuDanhGiaDB
             RETURNING MaPhieu;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("maSV", p.MaSV);
-        cmd.Parameters.AddWithValue("maDot", p.MaDot);
-        cmd.Parameters.AddWithValue("ngayNop", (object?)p.NgayNop ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("diemSV", p.DiemSVTuCham);
-        cmd.Parameters.AddWithValue("diemLop", (object?)p.DiemLopDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("diemCVHT", (object?)p.DiemCVHTDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("diemTruong", (object?)p.DiemTruongDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("tong", p.TongDiem);
-        cmd.Parameters.AddWithValue("xepLoai", (object?)p.XepLoai ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("trangThai", p.TrangThai);
-        cmd.Parameters.AddWithValue("bienBan", (object?)p.DuongDanBienBan ?? DBNull.Value);
+        cmd.AddVarchar("maSV", p.MaSV);
+        cmd.AddVarchar("maDot", p.MaDot);
+        cmd.AddTimestamp("ngayNop", p.NgayNop);
+        cmd.AddDouble("diemSV", p.DiemSVTuCham);
+        cmd.AddDouble("diemLop", p.DiemLopDuyet);
+        cmd.AddDouble("diemCVHT", p.DiemCVHTDuyet);
+        cmd.AddDouble("diemTruong", p.DiemTruongDuyet);
+        cmd.AddDouble("tong", p.TongDiem);
+        cmd.AddVarchar("xepLoai", p.XepLoai);
+        cmd.AddVarchar("trangThai", p.TrangThai);
+        cmd.AddVarchar("bienBan", p.DuongDanBienBan);
         return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
     }
 
@@ -112,16 +112,16 @@ public sealed class PhieuDanhGiaDB : IPhieuDanhGiaDB
             WHERE MaPhieu = @id;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("id", p.MaPhieu);
-        cmd.Parameters.AddWithValue("ngayNop", (object?)p.NgayNop ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("diemSV", p.DiemSVTuCham);
-        cmd.Parameters.AddWithValue("diemLop", (object?)p.DiemLopDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("diemCVHT", (object?)p.DiemCVHTDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("diemTruong", (object?)p.DiemTruongDuyet ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("tong", p.TongDiem);
-        cmd.Parameters.AddWithValue("xepLoai", (object?)p.XepLoai ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("trangThai", p.TrangThai);
-        cmd.Parameters.AddWithValue("bienBan", (object?)p.DuongDanBienBan ?? DBNull.Value);
+        cmd.AddInt("id", p.MaPhieu);
+        cmd.AddTimestamp("ngayNop", p.NgayNop);
+        cmd.AddDouble("diemSV", p.DiemSVTuCham);
+        cmd.AddDouble("diemLop", p.DiemLopDuyet);
+        cmd.AddDouble("diemCVHT", p.DiemCVHTDuyet);
+        cmd.AddDouble("diemTruong", p.DiemTruongDuyet);
+        cmd.AddDouble("tong", p.TongDiem);
+        cmd.AddVarchar("xepLoai", p.XepLoai);
+        cmd.AddVarchar("trangThai", p.TrangThai);
+        cmd.AddVarchar("bienBan", p.DuongDanBienBan);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
@@ -134,11 +134,11 @@ public sealed class PhieuDanhGiaDB : IPhieuDanhGiaDB
             WHERE MaPhieu = @id;";
         await using var conn = await _factory.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand(sql, conn);
-        cmd.Parameters.AddWithValue("id", maPhieu);
-        cmd.Parameters.AddWithValue("duongDan", duongDan);
-        cmd.Parameters.AddWithValue("tenTep", tenTep);
-        cmd.Parameters.AddWithValue("size", dungLuongKB);
-        cmd.Parameters.AddWithValue("data", data);
+        cmd.AddInt("id", maPhieu);
+        cmd.AddVarchar("duongDan", duongDan);
+        cmd.AddVarchar("tenTep", tenTep);
+        cmd.AddInt("size", dungLuongKB);
+        cmd.AddBytea("data", data);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

@@ -13,13 +13,14 @@ import { DotDanhGia, PhieuDanhGia, TieuChi } from '../types';
 
 export const SvSelfEvaluationScreen: React.FC<{
   onOpenEvidence: (maTC?: string) => void;
-  setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<void>) => void;
+  setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<boolean>) => void;
 }> = ({ onOpenEvidence, setDirtyGuard }) => {
   const { user, activePeriodId, setActivePeriodId } = useAuth();
   const [periods, setPeriods] = useState<DotDanhGia[]>([]);
   const [criteria, setCriteria] = useState<TieuChi[]>([]);
   const [sheet, setSheet] = useState<PhieuDanhGia | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
+  const [scoreDrafts, setScoreDrafts] = useState<Record<string, string>>({});
   const [origScores, setOrigScores] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,10 +49,13 @@ export const SvSelfEvaluationScreen: React.FC<{
       setCriteria(tcList);
       setSheet(p);
       const map: Record<string, number> = {};
+      const draftMap: Record<string, string> = {};
       (p.chiTiet || []).forEach((ct) => {
         map[ct.maTC] = ct.diemSVTuCham;
+        draftMap[ct.maTC] = String(ct.diemSVTuCham);
       });
       setScores(map);
+      setScoreDrafts(draftMap);
       setOrigScores(map);
     } catch (e) {
       setAlert({ open: true, msg: e instanceof Error ? e.message : 'Lỗi tải phiếu đánh giá.', tone: 'danger' });
@@ -101,8 +105,8 @@ export const SvSelfEvaluationScreen: React.FC<{
     return { byRoot, total: finalTotal, rank: rankFromScore(finalTotal) };
   }, [criteria, roots, scores]);
 
-  const handleSave = async (submit: boolean) => {
-    if (!sheet) return;
+  const handleSave = async (submit: boolean): Promise<boolean> => {
+    if (!sheet) return false;
     setSaving(true);
     try {
       const items = Object.entries(scores).map(([maTC, diem]) => ({ maTC, diem }));
@@ -112,8 +116,13 @@ export const SvSelfEvaluationScreen: React.FC<{
       });
       setSheet(updated);
       const map: Record<string, number> = {};
-      (updated.chiTiet || []).forEach((ct) => { map[ct.maTC] = ct.diemSVTuCham; });
+      const draftMap: Record<string, string> = {};
+      (updated.chiTiet || []).forEach((ct) => {
+        map[ct.maTC] = ct.diemSVTuCham;
+        draftMap[ct.maTC] = String(ct.diemSVTuCham);
+      });
       setScores(map);
+      setScoreDrafts(draftMap);
       setOrigScores(map);
       setAlert({
         open: true,
@@ -122,8 +131,10 @@ export const SvSelfEvaluationScreen: React.FC<{
           : `Đã lưu tạm phiếu đánh giá. Tổng điểm tạm tính: ${updated.diemSVTuCham}/100.`,
         tone: 'success',
       });
+      return true;
     } catch (e) {
       setAlert({ open: true, msg: e instanceof Error ? e.message : 'Lỗi lưu phiếu.', tone: 'danger' });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -135,11 +146,23 @@ export const SvSelfEvaluationScreen: React.FC<{
   }, [isDirty, scores, sheet?.maDot]);
 
   const handleScoreChange = (tc: TieuChi, raw: string) => {
-    const parsed = raw === '' || raw === '-' ? 0 : Number(raw);
+    setScoreDrafts((prev) => ({ ...prev, [tc.maTC]: raw }));
+    if (raw === '' || raw === '-') {
+      setScores((prev) => ({ ...prev, [tc.maTC]: 0 }));
+      return;
+    }
+    const parsed = Number(raw);
     if (Number.isNaN(parsed)) return;
     // UC 2.6: Auto-clamp to [DiemToiThieu, DiemToiDa]
     const clamped = Math.max(tc.diemToiThieu, Math.min(tc.diemToiDa, parsed));
     setScores((prev) => ({ ...prev, [tc.maTC]: clamped }));
+  };
+
+  const handleScoreBlur = (tc: TieuChi) => {
+    const val = scores[tc.maTC] ?? 0;
+    const clamped = Math.max(tc.diemToiThieu, Math.min(tc.diemToiDa, Number.isNaN(val) ? 0 : val));
+    setScores((prev) => ({ ...prev, [tc.maTC]: clamped }));
+    setScoreDrafts((prev) => ({ ...prev, [tc.maTC]: String(clamped) }));
   };
 
   const handlePeriodSelect = (nextMaDot: string) => {
@@ -260,8 +283,9 @@ export const SvSelfEvaluationScreen: React.FC<{
                                 max={k.diemToiDa}
                                 step={0.5}
                                 disabled={!canEdit}
-                                value={scores[k.maTC] ?? 0}
+                                value={scoreDrafts[k.maTC] ?? String(scores[k.maTC] ?? 0)}
                                 onChange={(e) => handleScoreChange(k, e.target.value)}
+                                onBlur={() => handleScoreBlur(k)}
                               />
                             </td>
                             <td className="td-center">
@@ -336,8 +360,8 @@ export const SvSelfEvaluationScreen: React.FC<{
         onSave={async () => {
           const next = dirtyDialog.nextPeriod;
           setDirtyDialog({ open: false, nextPeriod: null });
-          await handleSave(false);
-          if (next) {
+          const ok = await handleSave(false);
+          if (ok && next) {
             setActivePeriodId(next);
             void loadData(next);
           }
