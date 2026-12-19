@@ -1,0 +1,364 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertDialog, DirtyConfirmDialog } from '../components/Dialogs';
+import { useAuth } from '../context/AuthContext';
+import {
+  apiRequest,
+  formatDateVN,
+  labelTrangThaiDot,
+  labelTrangThaiPhieu,
+  rankClass,
+  rankFromScore,
+} from '../services/api';
+import { DotDanhGia, PhieuDanhGia, TieuChi } from '../types';
+
+export const SvSelfEvaluationScreen: React.FC<{
+  onOpenEvidence: (maTC?: string) => void;
+  setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<void>) => void;
+}> = ({ onOpenEvidence, setDirtyGuard }) => {
+  const { user, activePeriodId, setActivePeriodId } = useAuth();
+  const [periods, setPeriods] = useState<DotDanhGia[]>([]);
+  const [criteria, setCriteria] = useState<TieuChi[]>([]);
+  const [sheet, setSheet] = useState<PhieuDanhGia | null>(null);
+  const [scores, setScores] = useState<Record<string, number>>({});
+  const [origScores, setOrigScores] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [dirtyDialog, setDirtyDialog] = useState<{ open: boolean; nextPeriod: string | null }>({
+    open: false,
+    nextPeriod: null,
+  });
+  const [alert, setAlert] = useState<{ open: boolean; msg: string; tone: 'info' | 'success' | 'danger' | 'warning' }>({
+    open: false,
+    msg: '',
+    tone: 'info',
+  });
+
+  const isDirty = useMemo(() => {
+    const keys = Object.keys(scores);
+    return keys.some((k) => scores[k] !== origScores[k]);
+  }, [scores, origScores]);
+
+  const loadData = async (maDot: string) => {
+    setLoading(true);
+    try {
+      const [tcList, p] = await Promise.all([
+        apiRequest<TieuChi[]>('/tieu-chi?onlyActive=true'),
+        apiRequest<PhieuDanhGia>(`/phieu-danh-gia/ca-nhan?maDot=${encodeURIComponent(maDot)}`),
+      ]);
+      setCriteria(tcList);
+      setSheet(p);
+      const map: Record<string, number> = {};
+      (p.chiTiet || []).forEach((ct) => {
+        map[ct.maTC] = ct.diemSVTuCham;
+      });
+      setScores(map);
+      setOrigScores(map);
+    } catch (e) {
+      setAlert({ open: true, msg: e instanceof Error ? e.message : 'Lỗi tải phiếu đánh giá.', tone: 'danger' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    apiRequest<DotDanhGia[]>('/dot-danh-gia')
+      .then((list) => {
+        setPeriods(list);
+        const preferred =
+          list.find((d) => d.maDot === activePeriodId)?.maDot ||
+          list.find((d) => d.trangThai === 'DangMo')?.maDot ||
+          list[0]?.maDot;
+        if (preferred) {
+          setActivePeriodId(preferred);
+          void loadData(preferred);
+        }
+      })
+      .catch((e) => setAlert({ open: true, msg: e instanceof Error ? e.message : 'Lỗi tải đợt.', tone: 'danger' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const roots = useMemo(
+    () => criteria.filter((c) => !c.maTCCha).sort((a, b) => a.maHienThi.localeCompare(b.maHienThi)),
+    [criteria]
+  );
+
+  const calc = useMemo(() => {
+    const byRoot: Record<string, number> = {};
+    let total = 0;
+    for (const root of roots) {
+      const kids = criteria.filter((c) => c.maTCCha === root.maTC);
+      let s = 0;
+      for (const k of kids) {
+        const val = scores[k.maTC] ?? 0;
+        const clamped = Math.max(k.diemToiThieu, Math.min(k.diemToiDa, Number.isNaN(val) ? 0 : val));
+        s += clamped;
+      }
+      const clampedCat = Math.max(0, Math.min(root.diemToiDa, Math.round(s * 100) / 100));
+      byRoot[root.maTC] = clampedCat;
+      total += clampedCat;
+    }
+    const finalTotal = Math.max(0, Math.min(100, Math.round(total * 100) / 100));
+    return { byRoot, total: finalTotal, rank: rankFromScore(finalTotal) };
+  }, [criteria, roots, scores]);
+
+  const handleSave = async (submit: boolean) => {
+    if (!sheet) return;
+    setSaving(true);
+    try {
+      const items = Object.entries(scores).map(([maTC, diem]) => ({ maTC, diem }));
+      const updated = await apiRequest<PhieuDanhGia>('/phieu-danh-gia/ca-nhan/luu', {
+        method: 'POST',
+        body: JSON.stringify({ maDot: sheet.maDot, submit, items }),
+      });
+      setSheet(updated);
+      const map: Record<string, number> = {};
+      (updated.chiTiet || []).forEach((ct) => { map[ct.maTC] = ct.diemSVTuCham; });
+      setScores(map);
+      setOrigScores(map);
+      setAlert({
+        open: true,
+        msg: submit
+          ? `Đã nộp phiếu đánh giá thành công! Tổng điểm tự chấm: ${updated.diemSVTuCham}/100 (${rankFromScore(updated.diemSVTuCham)}).`
+          : `Đã lưu tạm phiếu đánh giá. Tổng điểm tạm tính: ${updated.diemSVTuCham}/100.`,
+        tone: 'success',
+      });
+    } catch (e) {
+      setAlert({ open: true, msg: e instanceof Error ? e.message : 'Lỗi lưu phiếu.', tone: 'danger' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    setDirtyGuard(isDirty, () => handleSave(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDirty, scores, sheet?.maDot]);
+
+  const handleScoreChange = (tc: TieuChi, raw: string) => {
+    const parsed = raw === '' || raw === '-' ? 0 : Number(raw);
+    if (Number.isNaN(parsed)) return;
+    // UC 2.6: Auto-clamp to [DiemToiThieu, DiemToiDa]
+    const clamped = Math.max(tc.diemToiThieu, Math.min(tc.diemToiDa, parsed));
+    setScores((prev) => ({ ...prev, [tc.maTC]: clamped }));
+  };
+
+  const handlePeriodSelect = (nextMaDot: string) => {
+    if (isDirty) {
+      setDirtyDialog({ open: true, nextPeriod: nextMaDot });
+      return;
+    }
+    setActivePeriodId(nextMaDot);
+    void loadData(nextMaDot);
+  };
+
+  const evidenceCountFor = (maTC: string) =>
+    (sheet?.minhChung || []).filter((m) => m.maTC === maTC);
+
+  const canEdit = Boolean(sheet?.coTheChinhSuaSV);
+
+  return (
+    <>
+      <div className="hcmue-banner">
+        <div>
+          <h1>PHIẾU TỰ ĐÁNH GIÁ KẾT QUẢ RÈN LUYỆN (UC 2.6 &amp; UC 2.17)</h1>
+          <div className="subtitle">
+            Sinh viên: {user?.hoTen} | MSSV: {user?.maSV} | Lớp: {sheet?.lop || user?.lop || '-'} | {sheet?.khoa || user?.donVi}
+          </div>
+        </div>
+        <div className="right-meta">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span>Đợt:</span>
+            <select
+              className="select"
+              style={{ width: 210, fontWeight: 600 }}
+              value={activePeriodId}
+              onChange={(e) => handlePeriodSelect(e.target.value)}
+            >
+              {periods.map((d) => (
+                <option key={d.maDot} value={d.maDot}>
+                  HK{d.hocKy} ({d.namHoc}) – {labelTrangThaiDot(d.trangThai)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="app-body">
+        <div className="action-bar">
+          <div className="meta-line">
+            Trạng thái phiếu: <strong>{labelTrangThaiPhieu(sheet?.trangThai)}</strong> | Hạn nộp:{' '}
+            <strong>{formatDateVN(sheet?.ngayKetThuc)}</strong> | Quy tắc: Tự động cộng &amp; chặn trần theo từng mặt (RBTV4, RBTV5)
+          </div>
+          <button
+            className="btn"
+            onClick={() => onOpenEvidence()}
+            disabled={!sheet}
+          >
+            Quản lý minh chứng ({sheet?.minhChung?.length || 0})
+          </button>
+        </div>
+
+        {sheet && !canEdit && sheet.lyDoKhoaSV && (
+          <div className="notice-warning">
+            <strong>Chế độ chỉ đọc:</strong> {sheet.lyDoKhoaSV}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="notice-box">Đang tải khung tiêu chí và phiếu đánh giá...</div>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 64 }}>Mã TC</th>
+                  <th>Nội dung tiêu chuẩn / tiêu chí đánh giá (5 mặt – 100đ)</th>
+                  <th style={{ width: 70 }}>Tối đa</th>
+                  <th style={{ width: 98 }}>SV tự chấm</th>
+                  <th style={{ width: 145 }}>Minh chứng</th>
+                  <th style={{ width: 85 }}>Lớp duyệt</th>
+                  <th style={{ width: 75 }}>CVHT</th>
+                </tr>
+              </thead>
+              <tbody>
+                {roots.map((root) => {
+                  const kids = criteria
+                    .filter((c) => c.maTCCha === root.maTC)
+                    .sort((a, b) => a.maHienThi.localeCompare(b.maHienThi));
+                  return (
+                    <React.Fragment key={root.maTC}>
+                      <tr className="row-category">
+                        <td className="td-center">{root.maHienThi}</td>
+                        <td>{root.tenTC}</td>
+                        <td className="td-center">{root.diemToiDa}</td>
+                        <td className="td-center">{calc.byRoot[root.maTC] ?? 0}</td>
+                        <td className="td-center">-</td>
+                        <td className="td-center">-</td>
+                        <td className="td-center">-</td>
+                      </tr>
+                      {kids.map((k) => {
+                        const ct = sheet?.chiTiet?.find((d) => d.maTC === k.maTC);
+                        const mcs = evidenceCountFor(k.maTC);
+                        const validCount = mcs.filter((m) => m.trangThaiKiemTra === 'HopLe').length;
+                        return (
+                          <tr key={k.maTC}>
+                            <td className="td-center">{k.maHienThi}</td>
+                            <td>
+                              {k.tenTC}
+                              {k.loaiTieuChi === 'DiemThuong' && <span className="status-ok"> [Điểm thưởng]</span>}
+                              {k.loaiTieuChi === 'DiemTru' && <span className="status-danger"> [Điểm trừ]</span>}
+                            </td>
+                            <td className="td-center">
+                              {k.loaiTieuChi === 'DiemTru' ? `${k.diemToiThieu}..${k.diemToiDa}` : k.diemToiDa}
+                            </td>
+                            <td className="td-center">
+                              <input
+                                type="number"
+                                className="input input-score"
+                                min={k.diemToiThieu}
+                                max={k.diemToiDa}
+                                step={0.5}
+                                disabled={!canEdit}
+                                value={scores[k.maTC] ?? 0}
+                                onChange={(e) => handleScoreChange(k, e.target.value)}
+                              />
+                            </td>
+                            <td className="td-center">
+                              {!k.yeuCauMinhChung ? (
+                                <span className="status-muted">Không bắt buộc</span>
+                              ) : mcs.length === 0 ? (
+                                <button className="btn-link" onClick={() => onOpenEvidence(k.maTC)}>
+                                  + Tải tệp
+                                </button>
+                              ) : (
+                                <button className="btn-link" onClick={() => onOpenEvidence(k.maTC)}>
+                                  {mcs.length} tệp{' '}
+                                  {validCount === mcs.length ? '(Hợp lệ)' : '[Sửa]'}
+                                </button>
+                              )}
+                            </td>
+                            <td className="td-center">{ct?.diemLopDuyet ?? '-'}</td>
+                            <td className="td-center">{ct?.diemCVHTDuyet ?? '-'}</td>
+                          </tr>
+                        );
+                      })}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="summary-bar">
+          <span>Tổng điểm tự chấm: {calc.total} / 100</span>
+          <span className={
+            calc.rank === 'Xuất sắc' ? 'rank-text-xs'
+              : calc.rank === 'Tốt' ? 'rank-text-tot'
+              : calc.rank === 'Khá' ? 'rank-text-kha'
+              : calc.rank === 'Trung bình' ? 'rank-text-tb'
+              : calc.rank === 'Yếu' ? 'rank-text-yeu'
+              : 'rank-text-kem'
+          }>
+            Xếp loại tạm tính: {calc.rank.toUpperCase()}
+          </span>
+          <span>Minh chứng: {sheet?.minhChung?.length || 0} tệp</span>
+          {sheet?.diemTruongDuyet != null && (
+            <span className={rankClass(sheet.xepLoai)} style={{ color: '#A6DBFF' }}>
+              Điểm chính thức: {sheet.diemTruongDuyet} ({sheet.xepLoai})
+            </span>
+          )}
+        </div>
+
+        <div className="action-bar" style={{ justifyContent: 'flex-end' }}>
+          <button
+            className="btn"
+            style={{ minWidth: 140 }}
+            disabled={!canEdit || saving}
+            onClick={() => void handleSave(false)}
+          >
+            Lưu tạm phiếu
+          </button>
+          <button
+            className="btn btn-primary"
+            style={{ minWidth: 165 }}
+            disabled={!canEdit || saving}
+            onClick={() => void handleSave(true)}
+          >
+            Nộp phiếu đánh giá
+          </button>
+        </div>
+      </div>
+
+      <DirtyConfirmDialog
+        open={dirtyDialog.open}
+        onSave={async () => {
+          const next = dirtyDialog.nextPeriod;
+          setDirtyDialog({ open: false, nextPeriod: null });
+          await handleSave(false);
+          if (next) {
+            setActivePeriodId(next);
+            void loadData(next);
+          }
+        }}
+        onDiscard={() => {
+          const next = dirtyDialog.nextPeriod;
+          setDirtyDialog({ open: false, nextPeriod: null });
+          if (next) {
+            setActivePeriodId(next);
+            void loadData(next);
+          }
+        }}
+        onCancel={() => setDirtyDialog({ open: false, nextPeriod: null })}
+      />
+
+      <AlertDialog
+        open={alert.open}
+        message={alert.msg}
+        tone={alert.tone}
+        onClose={() => setAlert((p) => ({ ...p, open: false }))}
+      />
+    </>
+  );
+};

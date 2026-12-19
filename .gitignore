@@ -1,0 +1,40 @@
+# Secrets & Environment
+.env
+.env.local
+.env.*.local
+appsettings.Development.json
+appsettings.Local.json
+*.pfx
+*.pem
+*.key
+
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.cache
+TestResults/
+*.trx
+
+# Node / Vite / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+.eslintcache
+*.tsbuildinfo
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs & temp
+*.log
+npm-debug.log*
+yarn-debug.log*
+tmp/

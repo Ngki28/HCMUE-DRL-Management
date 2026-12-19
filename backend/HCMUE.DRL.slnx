@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HCMUE.DRL.BUS/HCMUE.DRL.BUS.csproj" />
+    <Project Path="src/HCMUE.DRL.DAL/HCMUE.DRL.DAL.csproj" />
+    <Project Path="src/HCMUE.DRL.GUI/HCMUE.DRL.GUI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HCMUE.DRL.Tests/HCMUE.DRL.Tests.csproj" />
+  </Folder>
+</Solution>
