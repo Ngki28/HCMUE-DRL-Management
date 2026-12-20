@@ -107,10 +107,10 @@ export const CtssvReportsScreen: React.FC = () => {
       <div className="app-body">
         <div className="groupbox">
           <div className="groupbox-title">Bộ lọc thống kê</div>
-          <div className="form-inline" style={{ marginTop: 4 }}>
+          <div className="form-inline" style={{ alignItems: 'center' }}>
             <select
               className="select"
-              style={{ width: 195 }}
+              style={{ width: 245, flex: '0 1 245px' }}
               value={activePeriodId}
               onChange={(e) => setActivePeriodId(e.target.value)}
             >
@@ -120,7 +120,7 @@ export const CtssvReportsScreen: React.FC = () => {
             </select>
             <select
               className="select"
-              style={{ width: 195 }}
+              style={{ width: 220, flex: '0 1 220px' }}
               value={khoa}
               onChange={(e) => {
                 setKhoa(e.target.value);
@@ -132,7 +132,7 @@ export const CtssvReportsScreen: React.FC = () => {
             </select>
             <select
               className="select"
-              style={{ width: 140 }}
+              style={{ width: 155, flex: '0 1 155px' }}
               value={lop}
               onChange={(e) => setLop(e.target.value)}
             >
@@ -141,7 +141,7 @@ export const CtssvReportsScreen: React.FC = () => {
             </select>
             <select
               className="select"
-              style={{ width: 145 }}
+              style={{ width: 165, flex: '0 1 165px' }}
               value={xepLoai}
               onChange={(e) => setXepLoai(e.target.value)}
             >
@@ -188,10 +188,10 @@ export const CtssvReportsScreen: React.FC = () => {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Xếp loại</th>
-                    <th>Thang điểm</th>
-                    <th>Số SV</th>
-                    <th>Tỷ lệ (%)</th>
+                    <th className="td-left">Xếp loại</th>
+                    <th className="td-center">Thang điểm</th>
+                    <th className="td-right">Số SV</th>
+                    <th className="td-right">Tỷ lệ (%)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -221,13 +221,13 @@ export const CtssvReportsScreen: React.FC = () => {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Khoa</th>
-                  <th>Tổng SV</th>
-                  <th>Xuất sắc</th>
-                  <th>Tốt</th>
-                  <th>Khá</th>
-                  <th>TB/Yếu/Kém</th>
-                  <th>Điểm TB</th>
+                  <th className="td-left">Khoa</th>
+                  <th className="td-right">Tổng SV</th>
+                  <th className="td-right">Xuất sắc</th>
+                  <th className="td-right">Tốt</th>
+                  <th className="td-right">Khá</th>
+                  <th className="td-right">TB/Yếu/Kém</th>
+                  <th className="td-center">Điểm TB</th>
                 </tr>
               </thead>
               <tbody>

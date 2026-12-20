@@ -13,6 +13,7 @@ export const LoginScreen: React.FC = () => {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [banner, setBanner] = useState<DotDanhGia | null>(null);
+  const [bannerLoading, setBannerLoading] = useState(true);
   const [helpOpen, setHelpOpen] = useState(false);
   const [alert, setAlert] = useState<{ open: boolean; title: string; msg: string; tone: 'info' | 'danger' }>({
     open: false,
@@ -24,7 +25,8 @@ export const LoginScreen: React.FC = () => {
   useEffect(() => {
     apiRequest<DotDanhGia>('/auth/banner-info')
       .then((d) => { if (d) setBanner(d); })
-      .catch(() => setBanner(null));
+      .catch(() => setBanner(null))
+      .finally(() => setBannerLoading(false));
   }, []);
 
   const handleRoleChange = (nextRole: UserRole) => {
@@ -61,16 +63,19 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="app-page">
-      <div className="app-window login-window">
-        <div className="window-titlebar">
-          <div className="window-titlebar-left">
-            <span className="hcmue-dot" />
-            <span>Đăng nhập – Hệ thống Quản lý Đánh giá Kết quả Rèn luyện HCMUE</span>
+    <div className="login-page">
+      <div className="login-card">
+        <div className="login-card-header">
+          <div className="login-card-header-left">
+            <span className="login-brand-badge">SP</span>
+            <div>
+              <h1>TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM</h1>
+              <div className="subtitle">Hệ thống Quản lý Đánh giá Kết quả Rèn luyện Sinh viên</div>
+            </div>
           </div>
           <button
             type="button"
-            className="btn btn-sm"
+            className="login-help-btn"
             onClick={() => setHelpOpen(true)}
             title="Trợ giúp & tài khoản demo"
           >
@@ -78,15 +83,7 @@ export const LoginScreen: React.FC = () => {
           </button>
         </div>
 
-        <div className="hcmue-banner">
-          <div>
-            <h1>TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM (HCMUE)</h1>
-            <div className="subtitle">Hệ thống Quản lý Đánh giá Kết quả Rèn luyện Sinh viên</div>
-          </div>
-          <div className="right-meta">Phòng CTCT-HSSV</div>
-        </div>
-
-        <form className="app-body" onSubmit={(e) => void handleSubmit(e)}>
+        <form className="login-card-body" onSubmit={(e) => void handleSubmit(e)}>
           <div className="groupbox">
             <div className="groupbox-title">Thông tin đăng nhập hệ thống</div>
 
@@ -180,7 +177,9 @@ export const LoginScreen: React.FC = () => {
           </div>
 
           <div className="notice-box">
-            {banner ? (
+            {bannerLoading ? (
+              'Đang tải thông tin đợt đánh giá hiện hành...'
+            ) : banner ? (
               <>
                 Thông báo: Đợt đánh giá <strong>{banner.tenDot}</strong> hiện{' '}
                 {banner.trangThai === 'DangMo'
@@ -194,6 +193,10 @@ export const LoginScreen: React.FC = () => {
             )}
           </div>
         </form>
+
+        <div className="login-footer-note">
+          Phòng Công tác Chính trị và Học sinh, Sinh viên (CTCT-HSSV) · HCMUE
+        </div>
       </div>
 
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />

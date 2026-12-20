@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, formatDateTimeVN, labelVaiTro } from '../services/api';
 import { ScreenId } from '../types';
@@ -45,6 +45,12 @@ export const AppShell: React.FC<{
     msg: '',
     tone: 'success',
   });
+
+  useEffect(() => {
+    if (user) {
+      document.title = `ĐRL HCMUE – ${SCREEN_TITLES[activeScreen]}`;
+    }
+  }, [user, activeScreen]);
 
   if (!user) return <>{children}</>;
 
@@ -100,26 +106,25 @@ export const AppShell: React.FC<{
   return (
     <div className="app-page">
       <div className="app-window">
-        <div className="window-titlebar">
-          <div className="window-titlebar-left">
-            <span className="hcmue-dot" />
-            <span>Hệ thống ĐRL HCMUE – {SCREEN_TITLES[activeScreen]}</span>
-          </div>
-          <span className="meta-line">
-            {user.hoTen} ({labelVaiTro(user.vaiTro)})
-          </span>
-        </div>
+        {/* Clean full-width sticky navigation bar */}
+        <header className="topbar" aria-label="Thanh điều hướng chính">
+          <div className="topbar-left">
+            <div className="brand-mark">
+              <span className="brand-badge">SP</span>
+              <div className="brand-text">
+                <span className="brand-title">ĐRL HCMUE</span>
+                <span className="brand-sub">Phòng CTCT-HSSV</span>
+              </div>
+            </div>
 
-        {/* Role-scoped MenuBar matching screenshots */}
-        <nav className="menubar" aria-label="Menu chức năng">
-          <div className="menubar-items">
-            <div className="menu-dropdown-wrap">
-              <button
-                className="menu-btn"
-                onClick={() => setSysOpen((v) => !v)}
-              >
-                Hệ thống
-              </button>
+            <nav className="menubar-items" aria-label="Menu chức năng">
+              <div className="menu-dropdown-wrap">
+                <button
+                  className="menu-btn"
+                  onClick={() => setSysOpen((v) => !v)}
+                >
+                  Hệ thống ▾
+                </button>
               {sysOpen && (
                 <div className="menu-dropdown" onMouseLeave={() => setSysOpen(false)}>
                   {user.maSV && (
@@ -265,12 +270,19 @@ export const AppShell: React.FC<{
             <button className="menu-btn" onClick={() => setHelpOpen(true)}>
               Trợ giúp
             </button>
+            </nav>
           </div>
 
           <div className="menubar-right">
+            <span className="user-chip" title={`${user.hoTen} · ${labelVaiTro(user.vaiTro)}`}>
+              <strong>{user.hoTen}</strong>
+              <span className="role-tag">
+                · {user.vaiTro === 'ChuyenVienCTHSSV' ? 'CTHSSV' : user.vaiTro === 'CanSuLop' ? 'BCS' : user.vaiTro === 'CoVanHocTap' ? 'CVHT' : 'SV'}
+              </span>
+            </span>
             {user.maSV && (
               <button
-                className="btn-link"
+                className="btn btn-sm"
                 onClick={() => {
                   void refreshNotifications();
                   setNotifOpen(true);
@@ -279,11 +291,11 @@ export const AppShell: React.FC<{
                 Thông báo {unreadCount > 0 && <span className="notif-pill">{unreadCount}</span>}
               </button>
             )}
-            <button className="btn-link" onClick={handleLogout}>
+            <button className="btn btn-sm" onClick={handleLogout}>
               Đăng xuất
             </button>
           </div>
-        </nav>
+        </header>
 
         {children}
       </div>

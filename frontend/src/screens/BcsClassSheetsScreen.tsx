@@ -11,6 +11,7 @@ export const BcsClassSheetsScreen: React.FC<{
 }> = ({ onGoToApprove }) => {
   const { user, activePeriodId, setActivePeriodId } = useAuth();
   const [periods, setPeriods] = useState<DotDanhGia[]>([]);
+  const [allRows, setAllRows] = useState<ClassSheetRow[]>([]);
   const [rows, setRows] = useState<ClassSheetRow[]>([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -27,11 +28,18 @@ export const BcsClassSheetsScreen: React.FC<{
 
   const loadRows = async (maDot = activePeriodId, q = search, st = statusFilter) => {
     try {
+      const hasFilter = Boolean(q.trim()) || st !== 'ALL';
       const qs = new URLSearchParams({ maDot });
       if (q.trim()) qs.set('search', q.trim());
       if (st !== 'ALL') qs.set('trangThai', st);
       const list = await apiRequest<ClassSheetRow[]>(`/quan-ly-lop/phieu?${qs.toString()}`);
       setRows(list);
+      if (!hasFilter) {
+        setAllRows(list);
+      } else {
+        const fullList = await apiRequest<ClassSheetRow[]>(`/quan-ly-lop/phieu?maDot=${encodeURIComponent(maDot)}`);
+        setAllRows(fullList);
+      }
       if (list.length > 0 && !list.some((r) => r.maSV === selectedSv)) {
         setSelectedSv(list[0].maSV);
       }
@@ -78,10 +86,11 @@ export const BcsClassSheetsScreen: React.FC<{
       .catch(() => setEvidences([]));
   }, [selectedRow?.maPhieu]);
 
-  const totalCount = rows.length;
-  const submittedCount = rows.filter((r) => r.maPhieu && r.trangThaiPhieu !== 'Nhap').length;
+  const kpiSource = allRows.length > 0 ? allRows : rows;
+  const totalCount = kpiSource.length;
+  const submittedCount = kpiSource.filter((r) => r.maPhieu && r.trangThaiPhieu !== 'Nhap').length;
   const notSubmittedCount = totalCount - submittedCount;
-  const pendingMcCount = rows.reduce((acc, r) => acc + r.soMinhChungCho, 0);
+  const pendingMcCount = kpiSource.reduce((acc, r) => acc + r.soMinhChungCho, 0);
   const pct = totalCount > 0 ? Math.round((submittedCount * 1000) / totalCount) / 10 : 0;
 
   const handleRemind = async () => {
