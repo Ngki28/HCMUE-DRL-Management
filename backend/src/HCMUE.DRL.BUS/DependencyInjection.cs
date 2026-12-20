@@ -50,6 +50,12 @@ public static class DependencyInjection
         return await DbInitializer.RunSqlFileAsync(factory, sqlPath, ct);
     }
 
+    public static async Task<int> ResetDatabaseAsync(IServiceProvider sp, string sqlPath, CancellationToken ct = default)
+    {
+        var factory = sp.GetRequiredService<DbConnectionFactory>();
+        return await DbInitializer.ResetAndRunSqlFileAsync(factory, sqlPath, ct);
+    }
+
     public static async Task<bool> TestDatabaseAsync(IServiceProvider sp, CancellationToken ct = default)
     {
         var factory = sp.GetRequiredService<DbConnectionFactory>();

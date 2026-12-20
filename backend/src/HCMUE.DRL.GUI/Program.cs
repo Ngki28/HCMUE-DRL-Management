@@ -77,10 +77,13 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// CLI support: dotnet run --project src/HCMUE.DRL.GUI -- --init-db [path-to-sql]
-if (args.Contains("--init-db", StringComparer.OrdinalIgnoreCase))
+// CLI support: dotnet run --project src/HCMUE.DRL.GUI -- --init-db|--reset-db [path-to-sql]
+var isResetDb = args.Contains("--reset-db", StringComparer.OrdinalIgnoreCase);
+var isInitDb = args.Contains("--init-db", StringComparer.OrdinalIgnoreCase);
+if (isResetDb || isInitDb)
 {
-    var idx = Array.FindIndex(args, a => string.Equals(a, "--init-db", StringComparison.OrdinalIgnoreCase));
+    var flag = isResetDb ? "--reset-db" : "--init-db";
+    var idx = Array.FindIndex(args, a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
     var sqlPath = (idx >= 0 && idx + 1 < args.Length && !args[idx + 1].StartsWith("--"))
         ? args[idx + 1]
         : FindDefaultSqlPath();
@@ -92,10 +95,13 @@ if (args.Contains("--init-db", StringComparer.OrdinalIgnoreCase))
         return;
     }
 
-    Console.WriteLine($"[INFO] Đang chạy tệp khởi tạo CSDL: {sqlPath}");
+    Console.WriteLine($"[INFO] Đang {(isResetDb ? "RESET & " : "")}chạy tệp khởi tạo CSDL: {sqlPath}");
     using var scope = app.Services.CreateScope();
-    await DependencyInjection.InitializeDatabaseAsync(scope.ServiceProvider, sqlPath);
-    Console.WriteLine("[OK] Đã khởi tạo 9 bảng chuẩn hóa, bảng ThongBao, RBTV, chỉ mục và dữ liệu mẫu thành công!");
+    if (isResetDb)
+        await DependencyInjection.ResetDatabaseAsync(scope.ServiceProvider, sqlPath);
+    else
+        await DependencyInjection.InitializeDatabaseAsync(scope.ServiceProvider, sqlPath);
+    Console.WriteLine("[OK] Đã khởi tạo 9 bảng chuẩn hóa, bảng ThongBao, 68 tiêu chí chính thức HCMUE, RBTV, chỉ mục và dữ liệu mẫu thành công!");
     return;
 }
 

@@ -24,6 +24,7 @@ export const SvSelfEvaluationScreen: React.FC<{
   const [origScores, setOrigScores] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [dirtyDialog, setDirtyDialog] = useState<{ open: boolean; nextPeriod: string | null }>({
     open: false,
     nextPeriod: null,
@@ -177,6 +178,19 @@ export const SvSelfEvaluationScreen: React.FC<{
   const evidenceCountFor = (maTC: string) =>
     (sheet?.minhChung || []).filter((m) => m.maTC === maTC);
 
+  const allCollapsed = roots.length > 0 && roots.every((r) => Boolean(collapsed[r.maTC]));
+  const toggleAllCategories = () => {
+    const next: Record<string, boolean> = {};
+    roots.forEach((r) => {
+      next[r.maTC] = !allCollapsed;
+    });
+    setCollapsed(next);
+  };
+  const toggleCategory = (maTC: string) =>
+    setCollapsed((prev) => ({ ...prev, [maTC]: !prev[maTC] }));
+
+  const formatScoreRange = (tc: TieuChi) => `${tc.diemToiThieu} → ${tc.diemToiDa}`;
+
   const canEdit = Boolean(sheet?.coTheChinhSuaSV);
 
   return (
@@ -213,13 +227,23 @@ export const SvSelfEvaluationScreen: React.FC<{
             Trạng thái phiếu: <strong>{labelTrangThaiPhieu(sheet?.trangThai)}</strong> | Hạn nộp:{' '}
             <strong>{formatDateVN(sheet?.ngayKetThuc)}</strong> | Quy tắc: Tự động cộng &amp; chặn trần theo từng mặt (RBTV4, RBTV5)
           </div>
-          <button
-            className="btn"
-            onClick={() => onOpenEvidence()}
-            disabled={!sheet}
-          >
-            Quản lý minh chứng ({sheet?.minhChung?.length || 0})
-          </button>
+          <div className="action-group">
+            <button
+              type="button"
+              className="btn"
+              disabled={roots.length === 0}
+              onClick={toggleAllCategories}
+            >
+              {allCollapsed ? 'Mở rộng tất cả' : 'Thu gọn tất cả'}
+            </button>
+            <button
+              className="btn"
+              onClick={() => onOpenEvidence()}
+              disabled={!sheet}
+            >
+              Quản lý minh chứng ({sheet?.minhChung?.length || 0})
+            </button>
+          </div>
         </div>
 
         {sheet && !canEdit && sheet.lyDoKhoaSV && (
@@ -235,13 +259,13 @@ export const SvSelfEvaluationScreen: React.FC<{
             <table className="data-table">
               <thead>
                 <tr>
-                  <th style={{ width: 64 }}>Mã TC</th>
-                  <th>Nội dung tiêu chuẩn / tiêu chí đánh giá (5 mặt – 100đ)</th>
-                  <th style={{ width: 70 }}>Tối đa</th>
+                  <th style={{ width: 72 }}>Mã TC</th>
+                  <th className="td-left">Nội dung tiêu chuẩn / tiêu chí đánh giá (5 mặt – {criteria.filter((c) => Boolean(c.maTCCha)).length} mục – 100đ)</th>
+                  <th style={{ width: 92 }}>Khung điểm</th>
                   <th style={{ width: 98 }}>SV tự chấm</th>
-                  <th style={{ width: 145 }}>Minh chứng</th>
-                  <th style={{ width: 85 }}>Lớp duyệt</th>
-                  <th style={{ width: 75 }}>CVHT</th>
+                  <th style={{ width: 140 }}>Minh chứng</th>
+                  <th style={{ width: 82 }}>Lớp duyệt</th>
+                  <th style={{ width: 72 }}>CVHT</th>
                 </tr>
               </thead>
               <tbody>
@@ -249,18 +273,37 @@ export const SvSelfEvaluationScreen: React.FC<{
                   const kids = criteria
                     .filter((c) => c.maTCCha === root.maTC)
                     .sort((a, b) => a.maHienThi.localeCompare(b.maHienThi));
+                  const isCollapsed = Boolean(collapsed[root.maTC]);
+                  const filledCount = kids.filter((k) => (scores[k.maTC] ?? 0) !== 0).length;
                   return (
                     <React.Fragment key={root.maTC}>
-                      <tr className="row-category">
+                      <tr className="row-category clickable" onClick={() => toggleCategory(root.maTC)}>
                         <td className="td-center">{root.maHienThi}</td>
-                        <td>{root.tenTC}</td>
-                        <td className="td-center">{root.diemToiDa}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="category-toggle"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleCategory(root.maTC);
+                            }}
+                          >
+                            <span className="category-chevron">{isCollapsed ? '▸' : '▾'}</span>
+                            <span>
+                              {root.tenTC}{' '}
+                              <span className="status-muted" style={{ fontWeight: 500, fontSize: 12 }}>
+                                ({filledCount}/{kids.length} mục đã chấm)
+                              </span>
+                            </span>
+                          </button>
+                        </td>
+                        <td className="td-center">0 → {root.diemToiDa}</td>
                         <td className="td-center">{calc.byRoot[root.maTC] ?? 0}</td>
                         <td className="td-center">-</td>
                         <td className="td-center">-</td>
                         <td className="td-center">-</td>
                       </tr>
-                      {kids.map((k) => {
+                      {!isCollapsed && kids.map((k) => {
                         const ct = sheet?.chiTiet?.find((d) => d.maTC === k.maTC);
                         const mcs = evidenceCountFor(k.maTC);
                         const validCount = mcs.filter((m) => m.trangThaiKiemTra === 'HopLe').length;
@@ -268,13 +311,14 @@ export const SvSelfEvaluationScreen: React.FC<{
                           <tr key={k.maTC}>
                             <td className="td-center">{k.maHienThi}</td>
                             <td>
-                              {k.tenTC}
-                              {k.loaiTieuChi === 'DiemThuong' && <span className="status-ok"> [Điểm thưởng]</span>}
-                              {k.loaiTieuChi === 'DiemTru' && <span className="status-danger"> [Điểm trừ]</span>}
+                              <div>
+                                {k.tenTC}
+                                {k.loaiTieuChi === 'DiemThuong' && <span className="status-ok pill-gap">Điểm cộng</span>}
+                                {k.loaiTieuChi === 'DiemTru' && <span className="status-danger pill-gap">Điểm trừ</span>}
+                              </div>
+                              {k.noiDung && <div className="criterion-hint">{k.noiDung}</div>}
                             </td>
-                            <td className="td-center">
-                              {k.loaiTieuChi === 'DiemTru' ? `${k.diemToiThieu}..${k.diemToiDa}` : k.diemToiDa}
-                            </td>
+                            <td className="td-center">{formatScoreRange(k)}</td>
                             <td className="td-center">
                               <input
                                 type="number"

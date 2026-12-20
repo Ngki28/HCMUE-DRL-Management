@@ -839,7 +839,7 @@ button, input, select, textarea {
   border-radius: 8px;
   padding: 12px;
   min-height: 360px;
-  max-height: 500px;
+  max-height: 62vh;
   overflow-y: auto;
 }
 
@@ -1061,6 +1061,45 @@ button, input, select, textarea {
 .meta-line {
   font-size: 12.6px;
   color: var(--hcmue-muted);
+}
+
+.criterion-hint {
+  font-size: 11.8px;
+  color: var(--hcmue-muted);
+  margin-top: 2px;
+  line-height: 1.38;
+}
+
+.category-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.category-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(18, 72, 116, 0.12);
+  color: var(--hcmue-dark);
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.pill-gap {
+  margin-left: 6px;
 }
 
 .muted {

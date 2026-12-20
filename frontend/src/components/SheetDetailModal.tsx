@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, formatDateTimeVN, labelTrangThaiMinhChung, labelTrangThaiPhieu } from '../services/api';
-import { PhieuDanhGia, UserRole } from '../types';
+import { ChiTietPhieu, PhieuDanhGia, TieuChi, UserRole } from '../types';
 import { FilePreviewModal } from './FilePreviewModal';
 
 export const SheetDetailModal: React.FC<{
@@ -11,6 +11,8 @@ export const SheetDetailModal: React.FC<{
   onSaved?: () => void;
 }> = ({ open, maPhieu, viewerRole, onClose, onSaved }) => {
   const [sheet, setSheet] = useState<PhieuDanhGia | null>(null);
+  const [roots, setRoots] = useState<TieuChi[]>([]);
+  const [onlyActiveRows, setOnlyActiveRows] = useState(false);
   const [scores, setScores] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -35,8 +37,12 @@ export const SheetDetailModal: React.FC<{
     setError(null);
     setMsg(null);
     try {
-      const data = await apiRequest<PhieuDanhGia>(`/phieu-danh-gia/${maPhieu}`);
+      const [data, tcList] = await Promise.all([
+        apiRequest<PhieuDanhGia>(`/phieu-danh-gia/${maPhieu}`),
+        apiRequest<TieuChi[]>('/tieu-chi?onlyActive=true'),
+      ]);
       setSheet(data);
+      setRoots(tcList.filter((t) => !t.maTCCha).sort((a, b) => a.maHienThi.localeCompare(b.maHienThi)));
       const nextScores: Record<string, string> = {};
       const nextNotes: Record<string, string> = {};
       (data.chiTiet || []).forEach((ct) => {
@@ -60,6 +66,26 @@ export const SheetDetailModal: React.FC<{
     if (open && maPhieu) void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, maPhieu]);
+
+  const groupedRows = useMemo(() => {
+    const details: ChiTietPhieu[] = (sheet?.chiTiet || []).filter((ct) => {
+      if (!onlyActiveRows) return true;
+      return (
+        ct.diemSVTuCham !== 0 ||
+        (ct.diemLopDuyet != null && ct.diemLopDuyet !== 0) ||
+        (ct.diemCVHTDuyet != null && ct.diemCVHTDuyet !== 0) ||
+        (ct.soMinhChung ?? 0) > 0
+      );
+    });
+    return roots
+      .map((root) => ({
+        root,
+        items: details
+          .filter((d) => d.maTCCha === root.maTC)
+          .sort((a, b) => a.maHienThi.localeCompare(b.maHienThi)),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [sheet?.chiTiet, roots, onlyActiveRows]);
 
   if (!open) return null;
 
@@ -119,71 +145,103 @@ export const SheetDetailModal: React.FC<{
           {msg && <div className="notice-success">{msg}</div>}
           {sheet && (
             <>
-              <div className="notice-box">
-                <strong>Đợt:</strong> {sheet.tenDot} | <strong>Trạng thái:</strong>{' '}
-                {labelTrangThaiPhieu(sheet.trangThai)} | <strong>Tổng điểm:</strong> {sheet.tongDiem} / 100 (
-                {sheet.xepLoai || '-'}) | <strong>Nộp lúc:</strong> {formatDateTimeVN(sheet.ngayNop)}
+              <div className="action-bar">
+                <div className="notice-box" style={{ flex: 1 }}>
+                  <strong>Đợt:</strong> {sheet.tenDot} | <strong>Trạng thái:</strong>{' '}
+                  {labelTrangThaiPhieu(sheet.trangThai)} | <strong>Tổng điểm:</strong> {sheet.tongDiem} / 100 (
+                  {sheet.xepLoai || '-'}) | <strong>Nộp lúc:</strong> {formatDateTimeVN(sheet.ngayNop)}
+                </div>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                  <input
+                    type="checkbox"
+                    checked={onlyActiveRows}
+                    onChange={(e) => setOnlyActiveRows(e.target.checked)}
+                  />
+                  <span>Chỉ hiện mục có điểm / minh chứng</span>
+                </label>
               </div>
 
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Mã</th>
-                      <th>Nội dung tiêu chí</th>
-                      <th>Khung điểm</th>
-                      <th>MC</th>
-                      <th>SV chấm</th>
-                      <th>Lớp duyệt</th>
-                      <th>CVHT duyệt</th>
-                      {canEdit && <th>Điểm cấp duyệt</th>}
-                      {canEdit && <th>Ghi chú</th>}
+                      <th style={{ width: 72 }}>Mã</th>
+                      <th className="td-left">Nội dung tiêu chí</th>
+                      <th style={{ width: 92 }}>Khung điểm</th>
+                      <th style={{ width: 100 }}>MC</th>
+                      <th style={{ width: 78 }}>SV chấm</th>
+                      <th style={{ width: 82 }}>Lớp duyệt</th>
+                      <th style={{ width: 86 }}>CVHT duyệt</th>
+                      {canEdit && <th style={{ width: 106 }}>Điểm cấp duyệt</th>}
+                      {canEdit && <th style={{ width: 150 }}>Ghi chú</th>}
                     </tr>
                   </thead>
                   <tbody>
-                    {(sheet.chiTiet || []).map((ct) => (
-                      <tr key={ct.maTC}>
-                        <td className="td-center">{ct.maHienThi}</td>
-                        <td>{ct.tenTC}</td>
-                        <td className="td-center">
-                          {ct.diemToiThieu} – {ct.diemToiDa}
+                    {groupedRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={canEdit ? 9 : 7} className="td-center muted">
+                          Không có tiêu chí nào khớp bộ lọc.
                         </td>
-                        <td className="td-center">
-                          {ct.yeuCauMinhChung ? (
-                            <span className={ct.soMinhChungHopLe ? 'status-ok' : 'status-warn'}>
-                              {ct.soMinhChungHopLe || 0}/{ct.soMinhChung || 0} hợp lệ
-                            </span>
-                          ) : (
-                            <span className="status-muted">Không BB</span>
-                          )}
-                        </td>
-                        <td className="td-center">{ct.diemSVTuCham}</td>
-                        <td className="td-center">{ct.diemLopDuyet ?? '-'}</td>
-                        <td className="td-center">{ct.diemCVHTDuyet ?? '-'}</td>
-                        {canEdit && (
-                          <td className="td-center">
-                            <input
-                              type="number"
-                              className="input input-score"
-                              min={ct.diemToiThieu}
-                              max={ct.diemToiDa}
-                              step={0.5}
-                              value={scores[ct.maTC] ?? '0'}
-                              onChange={(e) => setScores((p) => ({ ...p, [ct.maTC]: e.target.value }))}
-                            />
-                          </td>
-                        )}
-                        {canEdit && (
-                          <td>
-                            <input
-                              className="input"
-                              value={notes[ct.maTC] ?? ''}
-                              onChange={(e) => setNotes((p) => ({ ...p, [ct.maTC]: e.target.value }))}
-                            />
-                          </td>
-                        )}
                       </tr>
-                    ))}
+                    ) : (
+                      groupedRows.map(({ root, items }) => (
+                        <React.Fragment key={root.maTC}>
+                          <tr className="row-category">
+                            <td className="td-center">{root.maHienThi}</td>
+                            <td colSpan={canEdit ? 8 : 6}>
+                              {root.tenTC} (Tối đa {root.diemToiDa}đ – {items.length} mục)
+                            </td>
+                          </tr>
+                          {items.map((ct) => (
+                            <tr key={ct.maTC}>
+                              <td className="td-center">{ct.maHienThi}</td>
+                              <td>
+                                {ct.tenTC}
+                                {ct.loaiTieuChi === 'DiemThuong' && <span className="status-ok pill-gap">Điểm cộng</span>}
+                                {ct.loaiTieuChi === 'DiemTru' && <span className="status-danger pill-gap">Điểm trừ</span>}
+                              </td>
+                              <td className="td-center">
+                                {ct.diemToiThieu} → {ct.diemToiDa}
+                              </td>
+                              <td className="td-center">
+                                {ct.yeuCauMinhChung ? (
+                                  <span className={ct.soMinhChungHopLe ? 'status-ok' : 'status-warn'}>
+                                    {ct.soMinhChungHopLe || 0}/{ct.soMinhChung || 0} hợp lệ
+                                  </span>
+                                ) : (
+                                  <span className="status-muted">Không BB</span>
+                                )}
+                              </td>
+                              <td className="td-center">{ct.diemSVTuCham}</td>
+                              <td className="td-center">{ct.diemLopDuyet ?? '-'}</td>
+                              <td className="td-center">{ct.diemCVHTDuyet ?? '-'}</td>
+                              {canEdit && (
+                                <td className="td-center">
+                                  <input
+                                    type="number"
+                                    className="input input-score"
+                                    min={ct.diemToiThieu}
+                                    max={ct.diemToiDa}
+                                    step={0.5}
+                                    value={scores[ct.maTC] ?? '0'}
+                                    onChange={(e) => setScores((p) => ({ ...p, [ct.maTC]: e.target.value }))}
+                                  />
+                                </td>
+                              )}
+                              {canEdit && (
+                                <td>
+                                  <input
+                                    className="input"
+                                    value={notes[ct.maTC] ?? ''}
+                                    onChange={(e) => setNotes((p) => ({ ...p, [ct.maTC]: e.target.value }))}
+                                  />
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </React.Fragment>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

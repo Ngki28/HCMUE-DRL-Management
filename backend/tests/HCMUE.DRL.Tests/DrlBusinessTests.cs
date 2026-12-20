@@ -422,4 +422,87 @@ public sealed class DrlBusinessTests
             f.PhieuBus.CapNhatDiemCapDuyetAsync(1000, "CoVanHocTap", "CNTT.K50A", new() { new() { MaTC = "TC_1_1", Diem = 5 } }));
         _ = bcs;
     }
+
+    [Fact]
+    public async Task OfficialRubric_DecimalScoring_CategoryCeilingClamp_And_PenaltyDeduction()
+    {
+        var s = new FakeStore();
+        s.SinhViens.Add(new SinhVienRecord
+        {
+            MaSV = "SV_DEC", HoTen = "Test Decimal", Lop = "CNTT.K50A", Khoa = "CNTT",
+            Email = "dec@hcmue.edu.vn", MatKhauHash = DemoHash, TrangThai = true
+        });
+        s.Dots.Add(new DotDanhGiaRecord
+        {
+            MaDot = "DOT_DEC", TenDot = "HK1 2026-2027", HocKy = 1, NamHoc = "2026-2027",
+            NgayBatDau = new DateTime(2026, 12, 1), NgayKetThuc = new DateTime(2026, 12, 20),
+            HanKhieuNai = new DateTime(2027, 1, 5), TrangThai = "DangMo"
+        });
+        s.TieuChis.AddRange(new[]
+        {
+            new TieuChiRecord { MaTC = "TC_I", MaHienThi = "I", TenTC = "Mặt I", LoaiTieuChi = "TieuChuanChinh", DiemToiThieu = 0, DiemToiDa = 20, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_II", MaHienThi = "II", TenTC = "Mặt II", LoaiTieuChi = "TieuChuanChinh", DiemToiThieu = 0, DiemToiDa = 25, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_III", MaHienThi = "III", TenTC = "Mặt III", LoaiTieuChi = "TieuChuanChinh", DiemToiThieu = 0, DiemToiDa = 20, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_IV", MaHienThi = "IV", TenTC = "Mặt IV", LoaiTieuChi = "TieuChuanChinh", DiemToiThieu = 0, DiemToiDa = 25, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_V", MaHienThi = "V", TenTC = "Mặt V", LoaiTieuChi = "TieuChuanChinh", DiemToiThieu = 0, DiemToiDa = 10, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_I_A1", MaTCCha = "TC_I", MaHienThi = "I.a.1", TenTC = "Đúng giờ", LoaiTieuChi = "TieuChiCon", DiemToiThieu = 0, DiemToiDa = 1.5, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_I_A2", MaTCCha = "TC_I", MaHienThi = "I.a.2", TenTC = "Chuẩn bị bài", LoaiTieuChi = "TieuChiCon", DiemToiThieu = 0, DiemToiDa = 1.5, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_I_B1", MaTCCha = "TC_I", MaHienThi = "I.b.1", TenTC = "Hoạt động học thuật", LoaiTieuChi = "DiemThuong", DiemToiThieu = 0, DiemToiDa = 15, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_I_D", MaTCCha = "TC_I", MaHienThi = "I.d", TenTC = "Kết quả học tập", LoaiTieuChi = "TieuChiCon", DiemToiThieu = 0, DiemToiDa = 10, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_I_F5", MaTCCha = "TC_I", MaHienThi = "I.f.5", TenTC = "Không khảo sát", LoaiTieuChi = "DiemTru", DiemToiThieu = -20, DiemToiDa = 0, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_II_B", MaTCCha = "TC_II", MaHienThi = "II.b", TenTC = "Nội quy", LoaiTieuChi = "TieuChiCon", DiemToiThieu = 0, DiemToiDa = 25, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_II_C1", MaTCCha = "TC_II", MaHienThi = "II.c.1", TenTC = "Vi phạm quy chế", LoaiTieuChi = "DiemTru", DiemToiThieu = -25, DiemToiDa = 0, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_IV_A1", MaTCCha = "TC_IV", MaHienThi = "IV.a.1", TenTC = "Pháp luật 1", LoaiTieuChi = "TieuChiCon", DiemToiThieu = 0, DiemToiDa = 2.5, YeuCauMinhChung = false, TrangThai = true },
+            new TieuChiRecord { MaTC = "TC_IV_A2", MaTCCha = "TC_IV", MaHienThi = "IV.a.2", TenTC = "Pháp luật 2", LoaiTieuChi = "TieuChiCon", DiemToiThieu = 0, DiemToiDa = 2.5, YeuCauMinhChung = false, TrangThai = true },
+        });
+
+        var tcDb = new FakeTieuChiDB(s);
+        var phieuBus = new PhieuDanhGiaBUS(
+            new FakePhieuDanhGiaDB(s), new FakeChiTietDB(s), tcDb,
+            new FakeDotDanhGiaDB(s), new FakeMinhChungDB(s), new FakeLichSuDB(s), new FakeSinhVienDB(s));
+
+        // 1) Bonus pushes Mặt I over 20 -> clamped to 20; decimal 2.5 + 2.5 = 5; negative -3.5 reduces Mặt II from 25 -> 21.5
+        var details = new List<ChiTietPhieuDanhGiaRecord>
+        {
+            new() { MaTC = "TC_I_A1", DiemSVTuCham = 1.5 },
+            new() { MaTC = "TC_I_A2", DiemSVTuCham = 1.5 },
+            new() { MaTC = "TC_I_D", DiemSVTuCham = 10 },
+            new() { MaTC = "TC_I_B1", DiemSVTuCham = 12 }, // 1.5+1.5+10+12 = 25 -> clamped to 20!
+            new() { MaTC = "TC_II_B", DiemSVTuCham = 25 },
+            new() { MaTC = "TC_II_C1", DiemSVTuCham = -3.5 }, // 25 - 3.5 = 21.5!
+            new() { MaTC = "TC_IV_A1", DiemSVTuCham = 2.5 },
+            new() { MaTC = "TC_IV_A2", DiemSVTuCham = 2.5 }, // 5.0!
+        };
+        var res = ScoringEngine.TinhDiemTuDong(s.TieuChis, details, ScoringLevel.SinhVien);
+        Assert.Equal(20, res.DiemTheoMat["TC_I"]);
+        Assert.Equal(21.5, res.DiemTheoMat["TC_II"]);
+        Assert.Equal(5, res.DiemTheoMat["TC_IV"]);
+        Assert.Equal(46.5, res.TongDiem);
+        Assert.Equal("Yếu", res.XepLoai);
+
+        // 2) End-to-end save via PhieuDanhGiaBUS preserves decimals & applies DiemTru penalty
+        var saved = await phieuBus.LuuTuDanhGiaSVAsync("SV_DEC", "DOT_DEC", new List<ScoreItemInput>
+        {
+            new() { MaTC = "TC_I_A1", Diem = 1.5 },
+            new() { MaTC = "TC_I_A2", Diem = 1.5 },
+            new() { MaTC = "TC_I_D", Diem = 8 },
+            new() { MaTC = "TC_I_F5", Diem = -3 }, // 1.5+1.5+8-3 = 8
+            new() { MaTC = "TC_II_B", Diem = 25 },
+            new() { MaTC = "TC_IV_A1", Diem = 2.5 },
+            new() { MaTC = "TC_IV_A2", Diem = 2.5 },
+        }, submit: false, nowOverride: new DateTime(2026, 12, 10));
+
+        // Mặt I = 8, Mặt II = 25, Mặt IV = 5 -> Total = 38
+        Assert.Equal(38, saved.DiemSVTuCham);
+
+        // 3) Huge penalty clamps category floor to 0 (never negative)
+        var floorRes = ScoringEngine.TinhDiemTuDong(s.TieuChis, new List<ChiTietPhieuDanhGiaRecord>
+        {
+            new() { MaTC = "TC_I_A1", DiemSVTuCham = 1.5 },
+            new() { MaTC = "TC_I_F5", DiemSVTuCham = -20 },
+        }, ScoringLevel.SinhVien);
+        Assert.Equal(0, floorRes.DiemTheoMat["TC_I"]);
+        Assert.Equal(0, floorRes.TongDiem);
+        Assert.Equal("Kém", floorRes.XepLoai);
+    }
 }

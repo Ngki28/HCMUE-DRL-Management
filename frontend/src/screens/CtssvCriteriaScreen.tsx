@@ -21,6 +21,7 @@ export const CtssvCriteriaScreen: React.FC<{
 }> = ({ setDirtyGuard }) => {
   const [list, setList] = useState<TieuChi[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [searchText, setSearchText] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState<TieuChi>(newChildForm('TC_I'));
@@ -44,7 +45,8 @@ export const CtssvCriteriaScreen: React.FC<{
       setExpanded(exp);
 
       const pick = (keepId ? data.find((x) => x.maTC === keepId) : null)
-        || data.find((x) => x.maHienThi === '3.1')
+        || data.find((x) => x.maHienThi === 'III.a.3' || x.maHienThi === '3.1')
+        || data.find((x) => x.maTCCha)
         || data[0];
       if (pick) {
         setIsNew(false);
@@ -135,6 +137,36 @@ export const CtssvCriteriaScreen: React.FC<{
     }
   };
 
+  const normalizedSearch = searchText.trim().toLowerCase();
+  const visibleTree = useMemo(() => {
+    return roots
+      .map((root) => {
+        const allKids = list
+          .filter((x) => x.maTCCha === root.maTC)
+          .sort((a, b) => a.maHienThi.localeCompare(b.maHienThi));
+        if (!normalizedSearch) return { root, kids: allKids };
+        const rootMatch =
+          root.maHienThi.toLowerCase().includes(normalizedSearch) ||
+          root.tenTC.toLowerCase().includes(normalizedSearch);
+        if (rootMatch) return { root, kids: allKids };
+        const matchedKids = allKids.filter(
+          (k) =>
+            k.maHienThi.toLowerCase().includes(normalizedSearch) ||
+            k.tenTC.toLowerCase().includes(normalizedSearch) ||
+            (k.noiDung || '').toLowerCase().includes(normalizedSearch)
+        );
+        return { root, kids: matchedKids };
+      })
+      .filter((entry) => {
+        if (!normalizedSearch) return true;
+        return (
+          entry.root.maHienThi.toLowerCase().includes(normalizedSearch) ||
+          entry.root.tenTC.toLowerCase().includes(normalizedSearch) ||
+          entry.kids.length > 0
+        );
+      });
+  }, [roots, list, normalizedSearch]);
+
   const selectedObj = list.find((x) => x.maTC === selectedId) || null;
 
   return (
@@ -152,72 +184,88 @@ export const CtssvCriteriaScreen: React.FC<{
       <div className="app-body">
         <div className="split-right-wide">
           <div className="groupbox">
-            <div className="groupbox-title">Cây thư mục 5 mặt đánh giá &amp; tiêu chí con</div>
-            <div className="tree-box" style={{ marginTop: 4 }}>
-              {roots.map((root) => {
-                const kids = list
-                  .filter((x) => x.maTCCha === root.maTC)
-                  .sort((a, b) => a.maHienThi.localeCompare(b.maHienThi));
-                const isOpen = expanded[root.maTC] !== false;
-                return (
-                  <div className="tree-root" key={root.maTC}>
-                    <div
-                      className={`tree-node tree-node-root ${!isNew && selectedId === root.maTC ? 'selected' : ''}`}
-                      onClick={() =>
-                        guardSwitch(() => {
-                          setIsNew(false);
-                          setSelectedId(root.maTC);
-                          setForm({ ...root });
-                          setSnapshot(JSON.stringify(root));
-                        })
-                      }
-                    >
-                      <button
-                        type="button"
-                        className="tree-toggle"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setExpanded((p) => ({ ...p, [root.maTC]: !isOpen }));
-                        }}
+            <div className="groupbox-title">Cây thư mục 5 mặt đánh giá &amp; tiêu chí con ({list.length} mục)</div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 4, marginBottom: 8 }}>
+              <input
+                className="input"
+                placeholder="Tìm nhanh theo mã (VD: II.c, V.c.4) hoặc từ khóa..."
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+              {searchText && (
+                <button type="button" className="btn" onClick={() => setSearchText('')}>
+                  Xóa
+                </button>
+              )}
+            </div>
+            <div className="tree-box">
+              {visibleTree.length === 0 ? (
+                <div className="muted" style={{ padding: 12, textAlign: 'center' }}>
+                  Không tìm thấy tiêu chí phù hợp với "{searchText}".
+                </div>
+              ) : (
+                visibleTree.map(({ root, kids }) => {
+                  const isOpen = Boolean(normalizedSearch) || expanded[root.maTC] !== false;
+                  return (
+                    <div className="tree-root" key={root.maTC}>
+                      <div
+                        className={`tree-node tree-node-root ${!isNew && selectedId === root.maTC ? 'selected' : ''}`}
+                        onClick={() =>
+                          guardSwitch(() => {
+                            setIsNew(false);
+                            setSelectedId(root.maTC);
+                            setForm({ ...root });
+                            setSnapshot(JSON.stringify(root));
+                          })
+                        }
                       >
-                        {isOpen ? '−' : '+'}
-                      </button>
-                      <span className="tree-icon-folder" />
-                      <span>
-                        {root.maHienThi}. {root.tenTC} (Tối đa {root.diemToiDa}đ)
-                      </span>
-                    </div>
-                    {isOpen && (
-                      <div className="tree-children">
-                        {kids.map((k) => (
-                          <div
-                            key={k.maTC}
-                            className={`tree-node ${!isNew && selectedId === k.maTC ? 'selected' : ''}`}
-                            onClick={() =>
-                              guardSwitch(() => {
-                                setIsNew(false);
-                                setSelectedId(k.maTC);
-                                setForm({ ...k });
-                                setSnapshot(JSON.stringify(k));
-                              })
-                            }
-                          >
-                            <span className="tree-icon-leaf" />
-                            <span>
-                              {k.maHienThi} {k.tenTC} (
-                              {k.loaiTieuChi === 'DiemTru' ? `${k.diemToiThieu}đ` : `${k.diemToiDa}đ`}
-                              {k.loaiTieuChi === 'DiemThuong' ? ' – Thưởng' : ''}
-                              {k.loaiTieuChi === 'DiemTru' ? ' – Trừ' : ''}
-                              {k.yeuCauMinhChung ? ' – MC' : ''}
-                              {!k.trangThai ? ' – Ngưng' : ''})
-                            </span>
-                          </div>
-                        ))}
+                        <button
+                          type="button"
+                          className="tree-toggle"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpanded((p) => ({ ...p, [root.maTC]: !isOpen }));
+                          }}
+                        >
+                          {isOpen ? '−' : '+'}
+                        </button>
+                        <span className="tree-icon-folder" />
+                        <span>
+                          {root.maHienThi}. {root.tenTC} (Tối đa {root.diemToiDa}đ)
+                        </span>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                      {isOpen && (
+                        <div className="tree-children">
+                          {kids.map((k) => (
+                            <div
+                              key={k.maTC}
+                              className={`tree-node ${!isNew && selectedId === k.maTC ? 'selected' : ''}`}
+                              onClick={() =>
+                                guardSwitch(() => {
+                                  setIsNew(false);
+                                  setSelectedId(k.maTC);
+                                  setForm({ ...k });
+                                  setSnapshot(JSON.stringify(k));
+                                })
+                              }
+                            >
+                              <span className="tree-icon-leaf" />
+                              <span>
+                                {k.maHienThi} {k.tenTC} (
+                                {k.loaiTieuChi === 'DiemTru' ? `${k.diemToiThieu} → ${k.diemToiDa}đ` : `0 → ${k.diemToiDa}đ`}
+                                {k.loaiTieuChi === 'DiemThuong' ? ' – Điểm cộng' : ''}
+                                {k.loaiTieuChi === 'DiemTru' ? ' – Điểm trừ' : ''}
+                                {k.yeuCauMinhChung ? ' – MC' : ''}
+                                {!k.trangThai ? ' – Ngưng' : ''})
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
             <div className="action-group" style={{ marginTop: 10 }}>
               <button

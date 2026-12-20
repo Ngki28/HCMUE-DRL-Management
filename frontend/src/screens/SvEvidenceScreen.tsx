@@ -39,7 +39,7 @@ export const SvEvidenceScreen: React.FC<{
       setSheet(p);
       const leaves = tcList.filter((c) => Boolean(c.maTCCha));
       if (!maTC && leaves.length > 0) {
-        setMaTC(initialMaTC || leaves.find((c) => c.maHienThi === '3.1')?.maTC || leaves[0].maTC);
+        setMaTC(initialMaTC || leaves.find((c) => c.yeuCauMinhChung)?.maTC || leaves[0].maTC);
       }
       const q = tcFilter ? `?maTC=${encodeURIComponent(tcFilter)}` : '';
       const mcList = await apiRequest<MinhChung[]>(`/minh-chung/phieu/${p.maPhieu}${q}`);
