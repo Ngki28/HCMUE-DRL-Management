@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { apiRequest, setApiToken } from '../services/api';
+import { apiRequest, setApiToken, setUnauthorizedHandler } from '../services/api';
 import { ScreenId, ThongBaoItem, UserSession } from '../types';
 
 interface AuthContextValue {
@@ -18,6 +18,20 @@ interface AuthContextValue {
 
 const STORAGE_KEY = 'hcmue_drl_session';
 
+function isTokenExpired(token?: string | null): boolean {
+  if (!token) return true;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function defaultScreenForRole(role: UserSession['vaiTro']): ScreenId {
@@ -35,9 +49,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const raw = localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as UserSession;
+      if (!parsed?.token || isTokenExpired(parsed.token)) {
+        localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(STORAGE_KEY);
+        setApiToken(null);
+        return null;
+      }
       setApiToken(parsed.token);
       return parsed;
     } catch {
+      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(STORAGE_KEY);
+      setApiToken(null);
       return null;
     }
   });
@@ -89,6 +112,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem(STORAGE_KEY);
   };
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      logout();
+    });
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.daDoc).length;
 

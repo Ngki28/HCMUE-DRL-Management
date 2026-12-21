@@ -1,9 +1,14 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
 
 let authToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 export function setApiToken(token: string | null) {
   authToken = token;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 export function getApiToken(): string | null {
@@ -27,6 +32,8 @@ async function parseErrorMessage(res: Response): Promise<string> {
   } catch {
     // ignore JSON parse failure
   }
+  if (res.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  if (res.status === 403) return 'Bạn không có quyền thực hiện thao tác này.';
   return `Lỗi máy chủ (HTTP ${res.status}).`;
 }
 
@@ -48,6 +55,10 @@ export async function apiRequest<T>(
   });
 
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/login')) {
+      authToken = null;
+      unauthorizedHandler?.();
+    }
     throw new ApiError(await parseErrorMessage(res), res.status);
   }
   if (res.status === 204) {
@@ -67,6 +78,10 @@ export async function apiDownloadBlob(
   }
   const res = await fetch(`${API_BASE}${path}`, { headers });
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('/auth/login')) {
+      authToken = null;
+      unauthorizedHandler?.();
+    }
     throw new ApiError(await parseErrorMessage(res), res.status);
   }
   const blob = await res.blob();
