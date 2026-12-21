@@ -222,7 +222,7 @@ CREATE INDEX IF NOT EXISTS IX_ThongBao_MaSV_NgayTao    ON ThongBao (MaSV, NgayTa
 
 -- 3.1. DotDanhGia (4 đợt khớp Màn hình 08)
 INSERT INTO DotDanhGia (MaDot, TenDot, HocKy, NamHoc, NgayBatDau, NgayKetThuc, HanKhieuNai, TrangThai) VALUES
-('DOT261', 'ĐRL Học kỳ 1 – Năm học 2026-2027', 1, '2026-2027', '2026-12-01 00:00:00', '2026-12-20 23:59:59', '2027-01-05 23:59:59', 'DangMo'),
+('DOT261', 'ĐRL Học kỳ 1 – Năm học 2026-2027', 1, '2026-2027', '2026-12-01 00:00:00', '2027-01-15 23:59:59', '2027-01-31 23:59:59', 'DangMo'),
 ('DOT252', 'ĐRL Học kỳ 2 – Năm học 2025-2026', 2, '2025-2026', '2026-05-15 00:00:00', '2026-06-05 23:59:59', '2026-06-20 23:59:59', 'DaKhoaSo'),
 ('DOT251', 'ĐRL Học kỳ 1 – Năm học 2025-2026', 1, '2025-2026', '2025-12-01 00:00:00', '2025-12-20 23:59:59', '2026-01-05 23:59:59', 'DaKhoaSo'),
 ('DOT242', 'ĐRL Học kỳ 2 – Năm học 2024-2025', 2, '2024-2025', '2025-05-15 00:00:00', '2025-06-05 23:59:59', '2025-06-20 23:59:59', 'DaKhoaSo')

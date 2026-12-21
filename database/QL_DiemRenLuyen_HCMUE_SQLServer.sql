@@ -243,7 +243,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM dbo.DotDanhGia WHERE MaDot = 'DOT261')
 BEGIN
     INSERT INTO dbo.DotDanhGia (MaDot, TenDot, HocKy, NamHoc, NgayBatDau, NgayKetThuc, HanKhieuNai, TrangThai) VALUES
-    ('DOT261', N'ĐRL Học kỳ 1 – Năm học 2026-2027', 1, '2026-2027', '2026-12-01T00:00:00', '2026-12-20T23:59:59', '2027-01-05T23:59:59', N'DangMo'),
+    ('DOT261', N'ĐRL Học kỳ 1 – Năm học 2026-2027', 1, '2026-2027', '2026-12-01T00:00:00', '2027-01-15T23:59:59', '2027-01-31T23:59:59', N'DangMo'),
     ('DOT252', N'ĐRL Học kỳ 2 – Năm học 2025-2026', 2, '2025-2026', '2026-05-15T00:00:00', '2026-06-05T23:59:59', '2026-06-20T23:59:59', N'DaKhoaSo'),
     ('DOT251', N'ĐRL Học kỳ 1 – Năm học 2025-2026', 1, '2025-2026', '2025-12-01T00:00:00', '2025-12-20T23:59:59', '2026-01-05T23:59:59', N'DaKhoaSo'),
     ('DOT242', N'ĐRL Học kỳ 2 – Năm học 2024-2025', 2, '2024-2025', '2025-05-15T00:00:00', '2025-06-05T23:59:59', '2025-06-20T23:59:59', N'DaKhoaSo');
