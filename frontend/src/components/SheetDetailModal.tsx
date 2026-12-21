@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, formatDateTimeVN, labelTrangThaiMinhChung, labelTrangThaiPhieu } from '../services/api';
 import { ChiTietPhieu, PhieuDanhGia, TieuChi, UserRole } from '../types';
+import { getRubricControl } from '../utils/rubricControls';
 import { FilePreviewModal } from './FilePreviewModal';
 
 export const SheetDetailModal: React.FC<{
@@ -161,8 +162,8 @@ export const SheetDetailModal: React.FC<{
                 </label>
               </div>
 
-              <div className="table-wrap">
-                <table className="data-table">
+              <div className="table-wrap" style={{ flexShrink: 0 }}>
+                <table className="data-table scoring-table">
                   <thead>
                     <tr>
                       <th style={{ width: 72 }}>Mã</th>
@@ -215,19 +216,57 @@ export const SheetDetailModal: React.FC<{
                               <td className="td-center">{ct.diemSVTuCham}</td>
                               <td className="td-center">{ct.diemLopDuyet ?? '-'}</td>
                               <td className="td-center">{ct.diemCVHTDuyet ?? '-'}</td>
-                              {canEdit && (
-                                <td className="td-center">
-                                  <input
-                                    type="number"
-                                    className="input input-score"
-                                    min={ct.diemToiThieu}
-                                    max={ct.diemToiDa}
-                                    step={0.5}
-                                    value={scores[ct.maTC] ?? '0'}
-                                    onChange={(e) => setScores((p) => ({ ...p, [ct.maTC]: e.target.value }))}
-                                  />
-                                </td>
-                              )}
+                              {canEdit && (() => {
+                                const rawVal = Number(scores[ct.maTC] ?? 0);
+                                const control = getRubricControl(ct, rawVal);
+                                return (
+                                  <td className="td-center">
+                                    {control.kind === 'checkbox' ? (
+                                      <input
+                                        type="checkbox"
+                                        className={
+                                          control.fixedScore < 0
+                                            ? 'hcmue-checkbox hcmue-checkbox-penalty'
+                                            : 'hcmue-checkbox'
+                                        }
+                                        checked={rawVal === control.fixedScore}
+                                        onChange={(e) =>
+                                          setScores((p) => ({
+                                            ...p,
+                                            [ct.maTC]: String(e.target.checked ? control.fixedScore : 0),
+                                          }))
+                                        }
+                                        aria-label={`Duyệt mục ${ct.maHienThi}: ${ct.tenTC}`}
+                                      />
+                                    ) : control.kind === 'radio' ? (
+                                      <select
+                                        className="select"
+                                        style={{ minWidth: 118, padding: '4px 6px', minHeight: 32 }}
+                                        value={String(rawVal)}
+                                        onChange={(e) =>
+                                          setScores((p) => ({ ...p, [ct.maTC]: e.target.value }))
+                                        }
+                                      >
+                                        {control.options.map((opt) => (
+                                          <option key={opt.value} value={String(opt.value)}>
+                                            {opt.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    ) : (
+                                      <input
+                                        type="number"
+                                        className="input input-score"
+                                        min={ct.diemToiThieu}
+                                        max={ct.diemToiDa}
+                                        step={0.5}
+                                        value={scores[ct.maTC] ?? '0'}
+                                        onChange={(e) => setScores((p) => ({ ...p, [ct.maTC]: e.target.value }))}
+                                      />
+                                    )}
+                                  </td>
+                                );
+                              })()}
                               {canEdit && (
                                 <td>
                                   <input
@@ -246,7 +285,7 @@ export const SheetDetailModal: React.FC<{
                 </table>
               </div>
 
-              <div className="groupbox">
+              <div className="groupbox" style={{ flexShrink: 0 }}>
                 <div className="groupbox-title">Danh sách minh chứng đính kèm ({sheet.minhChung?.length || 0})</div>
                 <div className="table-wrap">
                   <table className="data-table">

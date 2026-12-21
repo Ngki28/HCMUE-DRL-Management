@@ -10,6 +10,7 @@ import {
   rankFromScore,
 } from '../services/api';
 import { DotDanhGia, PhieuDanhGia, TieuChi } from '../types';
+import { getRubricControl, getSubgroupKey, SUBGROUP_TITLES } from '../utils/rubricControls';
 
 export const SvSelfEvaluationScreen: React.FC<{
   onOpenEvidence: (maTC?: string) => void;
@@ -146,6 +147,12 @@ export const SvSelfEvaluationScreen: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDirty, scores, sheet?.maDot]);
 
+  const setDirectScore = (tc: TieuChi, val: number) => {
+    const clamped = Math.max(tc.diemToiThieu, Math.min(tc.diemToiDa, Number.isNaN(val) ? 0 : val));
+    setScores((prev) => ({ ...prev, [tc.maTC]: clamped }));
+    setScoreDrafts((prev) => ({ ...prev, [tc.maTC]: String(clamped) }));
+  };
+
   const handleScoreChange = (tc: TieuChi, raw: string) => {
     setScoreDrafts((prev) => ({ ...prev, [tc.maTC]: raw }));
     if (raw === '' || raw === '-') {
@@ -256,7 +263,7 @@ export const SvSelfEvaluationScreen: React.FC<{
           <div className="notice-box">Đang tải khung tiêu chí và phiếu đánh giá...</div>
         ) : (
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table scoring-table">
               <thead>
                 <tr>
                   <th style={{ width: 72 }}>Mã TC</th>
@@ -303,57 +310,164 @@ export const SvSelfEvaluationScreen: React.FC<{
                         <td className="td-center">-</td>
                         <td className="td-center">-</td>
                       </tr>
-                      {!isCollapsed && kids.map((k) => {
-                        const ct = sheet?.chiTiet?.find((d) => d.maTC === k.maTC);
-                        const mcs = evidenceCountFor(k.maTC);
-                        const validCount = mcs.filter((m) => m.trangThaiKiemTra === 'HopLe').length;
-                        return (
-                          <tr key={k.maTC}>
-                            <td className="td-center">{k.maHienThi}</td>
-                            <td>
-                              <div>
-                                {k.tenTC}
-                                {k.loaiTieuChi === 'DiemThuong' && <span className="status-ok pill-gap">Điểm cộng</span>}
-                                {k.loaiTieuChi === 'DiemTru' && <span className="status-danger pill-gap">Điểm trừ</span>}
-                              </div>
-                              {k.noiDung && <div className="criterion-hint">{k.noiDung}</div>}
-                            </td>
-                            <td className="td-center">{formatScoreRange(k)}</td>
-                            <td className="td-center">
-                              <input
-                                type="number"
-                                className="input input-score"
-                                min={k.diemToiThieu}
-                                max={k.diemToiDa}
-                                step={0.5}
-                                disabled={!canEdit}
-                                value={scoreDrafts[k.maTC] ?? String(scores[k.maTC] ?? 0)}
-                                onChange={(e) => handleScoreChange(k, e.target.value)}
-                                onBlur={() => handleScoreBlur(k)}
-                              />
-                            </td>
-                            <td className="td-center">
-                              {!k.yeuCauMinhChung ? (
-                                <span className="status-muted">Không bắt buộc</span>
-                              ) : mcs.length === 0 ? (
-                                <button className="btn-link" onClick={() => onOpenEvidence(k.maTC)}>
-                                  + Tải tệp
-                                </button>
-                              ) : (
-                                <button className="btn-link" onClick={() => onOpenEvidence(k.maTC)}>
-                                  {mcs.length} tệp{' '}
-                                  {validCount === mcs.length ? '(Hợp lệ)' : '[Sửa]'}
-                                </button>
+                      {!isCollapsed && (() => {
+                        const groups: { key: string | null; items: TieuChi[] }[] = [];
+                        for (const k of kids) {
+                          const subKey = getSubgroupKey(k.maHienThi);
+                          const effectiveKey = subKey && SUBGROUP_TITLES[subKey] ? subKey : null;
+                          const last = groups[groups.length - 1];
+                          if (!last || last.key !== effectiveKey) {
+                            groups.push({ key: effectiveKey, items: [k] });
+                          } else {
+                            last.items.push(k);
+                          }
+                        }
+
+                        return groups.map((group, gIdx) => {
+                          const subSvSum = Math.round(
+                            group.items.reduce((acc, item) => acc + (scores[item.maTC] ?? 0), 0) * 100
+                          ) / 100;
+                          const lopVals = group.items
+                            .map((item) => sheet?.chiTiet?.find((d) => d.maTC === item.maTC)?.diemLopDuyet)
+                            .filter((v): v is number => v != null);
+                          const cvhtVals = group.items
+                            .map((item) => sheet?.chiTiet?.find((d) => d.maTC === item.maTC)?.diemCVHTDuyet)
+                            .filter((v): v is number => v != null);
+                          const subLopSum = lopVals.length > 0
+                            ? Math.round(lopVals.reduce((acc, v) => acc + v, 0) * 100) / 100
+                            : null;
+                          const subCvhtSum = cvhtVals.length > 0
+                            ? Math.round(cvhtVals.reduce((acc, v) => acc + v, 0) * 100) / 100
+                            : null;
+
+                          return (
+                            <React.Fragment key={`${root.maTC}-${group.key ?? 'other'}-${gIdx}`}>
+                              {group.key && (
+                                <tr className="row-subgroup">
+                                  <td className="td-center">{group.key}</td>
+                                  <td>{SUBGROUP_TITLES[group.key]}</td>
+                                  <td className="td-center">-</td>
+                                  <td className="td-center">{subSvSum}</td>
+                                  <td className="td-center">-</td>
+                                  <td className="td-center">{subLopSum ?? '-'}</td>
+                                  <td className="td-center">{subCvhtSum ?? '-'}</td>
+                                </tr>
                               )}
-                            </td>
-                            <td className="td-center">{ct?.diemLopDuyet ?? '-'}</td>
-                            <td className="td-center">{ct?.diemCVHTDuyet ?? '-'}</td>
-                          </tr>
-                        );
-                      })}
+                              {group.items.map((k) => {
+                                const ct = sheet?.chiTiet?.find((d) => d.maTC === k.maTC);
+                                const mcs = evidenceCountFor(k.maTC);
+                                const validCount = mcs.filter((m) => m.trangThaiKiemTra === 'HopLe').length;
+                                const currentVal = scores[k.maTC] ?? 0;
+                                const control = getRubricControl(k, currentVal);
+                                return (
+                                  <tr key={k.maTC}>
+                                    <td className="td-center">{k.maHienThi}</td>
+                                    <td>
+                                      <div>
+                                        {k.tenTC}
+                                        {k.loaiTieuChi === 'DiemThuong' && <span className="status-ok pill-gap">Điểm cộng</span>}
+                                        {k.loaiTieuChi === 'DiemTru' && <span className="status-danger pill-gap">Điểm trừ</span>}
+                                      </div>
+                                      {k.noiDung && <div className="criterion-hint">{k.noiDung}</div>}
+                                      {control.kind === 'radio' && (
+                                        <div className="hcmue-radio-group" role="radiogroup" aria-label={k.tenTC}>
+                                          {control.options.map((opt) => {
+                                            const checked = currentVal === opt.value;
+                                            return (
+                                              <label
+                                                key={opt.value}
+                                                className={`hcmue-radio-option${checked ? ' selected' : ''}${!canEdit ? ' disabled' : ''}`}
+                                              >
+                                                <input
+                                                  type="radio"
+                                                  name={`radio-${k.maTC}`}
+                                                  value={opt.value}
+                                                  checked={checked}
+                                                  disabled={!canEdit}
+                                                  onChange={() => setDirectScore(k, opt.value)}
+                                                />
+                                                <span>{opt.label}</span>
+                                              </label>
+                                            );
+                                          })}
+                                        </div>
+                                      )}
+                                    </td>
+                                    <td className="td-center">{formatScoreRange(k)}</td>
+                                    <td className="td-center">
+                                      {control.kind === 'checkbox' ? (
+                                        <input
+                                          type="checkbox"
+                                          className={
+                                            control.fixedScore < 0
+                                              ? 'hcmue-checkbox hcmue-checkbox-penalty'
+                                              : 'hcmue-checkbox'
+                                          }
+                                          checked={currentVal === control.fixedScore}
+                                          disabled={!canEdit}
+                                          onChange={(e) => setDirectScore(k, e.target.checked ? control.fixedScore : 0)}
+                                          aria-label={`Chọn mục ${k.maHienThi}: ${k.tenTC} (${control.fixedScore} điểm)`}
+                                        />
+                                      ) : control.kind === 'radio' ? (
+                                        <span className="score-pill">{currentVal}</span>
+                                      ) : (
+                                        <input
+                                          type="number"
+                                          className="input input-score"
+                                          min={k.diemToiThieu}
+                                          max={k.diemToiDa}
+                                          step={0.5}
+                                          disabled={!canEdit}
+                                          value={scoreDrafts[k.maTC] ?? String(currentVal)}
+                                          onChange={(e) => handleScoreChange(k, e.target.value)}
+                                          onBlur={() => handleScoreBlur(k)}
+                                        />
+                                      )}
+                                    </td>
+                                    <td className="td-center">
+                                      {!k.yeuCauMinhChung ? (
+                                        <span className="status-muted">Không bắt buộc</span>
+                                      ) : mcs.length === 0 ? (
+                                        <button className="btn-link" onClick={() => onOpenEvidence(k.maTC)}>
+                                          + Tải tệp
+                                        </button>
+                                      ) : (
+                                        <button className="btn-link" onClick={() => onOpenEvidence(k.maTC)}>
+                                          {mcs.length} tệp{' '}
+                                          {validCount === mcs.length ? '(Hợp lệ)' : '[Sửa]'}
+                                        </button>
+                                      )}
+                                    </td>
+                                    <td className="td-center">{ct?.diemLopDuyet ?? '-'}</td>
+                                    <td className="td-center">{ct?.diemCVHTDuyet ?? '-'}</td>
+                                  </tr>
+                                );
+                              })}
+                            </React.Fragment>
+                          );
+                        });
+                      })()}
                     </React.Fragment>
                   );
                 })}
+                <tr className="row-total">
+                  <td className="td-center">-</td>
+                  <td>Tổng điểm đánh giá</td>
+                  <td className="td-center">0 → 100</td>
+                  <td className="td-center">{calc.total}</td>
+                  <td className="td-center">-</td>
+                  <td className="td-center">{sheet?.diemLopDuyet ?? '-'}</td>
+                  <td className="td-center">{sheet?.diemCVHTDuyet ?? '-'}</td>
+                </tr>
+                <tr className="row-total">
+                  <td className="td-center">-</td>
+                  <td>Xếp loại</td>
+                  <td className="td-center">-</td>
+                  <td className="td-center">{calc.rank}</td>
+                  <td className="td-center">-</td>
+                  <td className="td-center">{sheet?.diemLopDuyet != null ? rankFromScore(sheet.diemLopDuyet) : '-'}</td>
+                  <td className="td-center">{sheet?.diemCVHTDuyet != null ? rankFromScore(sheet.diemCVHTDuyet) : '-'}</td>
+                </tr>
               </tbody>
             </table>
           </div>

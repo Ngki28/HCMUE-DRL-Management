@@ -2,6 +2,13 @@
   --hcmue-primary: #124874;
   --hcmue-primary-hover: #0E3A5E;
   --hcmue-dark: #0C3354;
+  --hcmue-crimson: #C00D00;
+  --hcmue-cat-bg: #FAC294;
+  --hcmue-cat-hover: #F7B57E;
+  --hcmue-subcat-bg: #FBD9D9;
+  --hcmue-total-bg: #B2D4EB;
+  --hcmue-pill-bg: #B4DCFA;
+  --hcmue-grid-border: rgba(145, 158, 171, 0.28);
   --hcmue-bg: #F4F7FA;
   --hcmue-surface: #FFFFFF;
   --hcmue-surface-soft: #F7FAFC;
@@ -41,7 +48,7 @@ html, body, #root {
   min-height: 100vh;
   background-color: var(--hcmue-bg);
   color: var(--hcmue-text);
-  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Roboto", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -170,7 +177,7 @@ button, input, select, textarea {
   background: var(--hcmue-tint);
   color: var(--hcmue-primary);
   font-weight: 700;
-  box-shadow: inset 0 -2px 0 var(--hcmue-primary);
+  box-shadow: inset 0 -2.5px 0 var(--hcmue-crimson);
 }
 
 .menu-dropdown-wrap {
@@ -585,11 +592,139 @@ button, input, select, textarea {
 }
 
 .input-score {
-  width: 74px;
-  min-height: 32px;
+  width: 72px;
+  min-height: 34px;
+  border-radius: 10px;
   text-align: center;
   font-weight: 700;
   padding: 4px 6px;
+}
+
+.hcmue-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid #787878;
+  border-radius: 4px;
+  background: #FFFFFF;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.hcmue-checkbox::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  border: solid #FFFFFF;
+  border-width: 0 2.2px 2.2px 0;
+  transform: rotate(45deg) scale(0);
+  transform-origin: center;
+  margin-top: -2px;
+  transition: transform 0.12s ease;
+}
+
+.hcmue-checkbox:hover:not(:disabled) {
+  border-color: var(--hcmue-primary);
+  box-shadow: 0 0 0 4px rgba(18, 72, 116, 0.12);
+}
+
+.hcmue-checkbox:focus-visible {
+  outline: none;
+  border-color: var(--hcmue-primary);
+  box-shadow: 0 0 0 4px rgba(18, 72, 116, 0.2);
+}
+
+.hcmue-checkbox:checked {
+  background: var(--hcmue-primary);
+  border-color: var(--hcmue-primary);
+}
+
+.hcmue-checkbox:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.hcmue-checkbox-penalty:hover:not(:disabled) {
+  border-color: var(--hcmue-danger);
+  box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.12);
+}
+
+.hcmue-checkbox-penalty:checked {
+  background: var(--hcmue-danger);
+  border-color: var(--hcmue-danger);
+}
+
+.hcmue-checkbox:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hcmue-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 6px;
+}
+
+.hcmue-radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--hcmue-border);
+  border-radius: 999px;
+  padding: 2px 10px 2px 7px;
+  font-size: 12.2px;
+  color: var(--hcmue-text);
+  background: #F8FAFC;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.hcmue-radio-option input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--hcmue-primary);
+  cursor: pointer;
+}
+
+.hcmue-radio-option:hover:not(.disabled) {
+  border-color: var(--hcmue-primary);
+  background: var(--hcmue-tint);
+}
+
+.hcmue-radio-option.selected {
+  background: var(--hcmue-tint);
+  border-color: var(--hcmue-primary);
+  color: var(--hcmue-dark);
+  font-weight: 600;
+}
+
+.hcmue-radio-option.disabled {
+  opacity: 0.68;
+  cursor: not-allowed;
+}
+
+.hcmue-radio-option.disabled input[type="radio"] {
+  cursor: not-allowed;
+}
+
+.score-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 15px;
+  background: var(--hcmue-pill-bg);
+  color: #111827;
+  font-weight: 700;
+  font-size: 13px;
 }
 
 /* Modern Flat Buttons */
@@ -730,20 +865,34 @@ button, input, select, textarea {
 }
 
 .data-table thead th {
-  background: #EFF4F9;
-  border-bottom: 1px solid var(--hcmue-border-strong);
+  background: var(--hcmue-primary);
+  border-bottom: 1px solid var(--hcmue-dark);
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
   padding: 10px 12px;
   text-align: center;
-  font-weight: 700;
-  font-size: 12.6px;
-  color: var(--hcmue-dark);
+  font-weight: 600;
+  font-size: 12.8px;
+  color: #FFFFFF;
   white-space: nowrap;
+}
+
+.data-table thead th:last-child {
+  border-right: none;
 }
 
 .data-table tbody td {
   border-bottom: 1px solid #E9EFF5;
   padding: 9px 12px;
   vertical-align: middle;
+}
+
+.scoring-table tbody td {
+  border-bottom: 1px solid var(--hcmue-grid-border);
+  border-right: 1px solid var(--hcmue-grid-border);
+}
+
+.scoring-table tbody td:last-child {
+  border-right: none;
 }
 
 .data-table tbody tr:last-child td {
@@ -760,16 +909,29 @@ button, input, select, textarea {
 }
 
 .data-table tbody tr.row-category {
-  background: var(--hcmue-tint);
-  color: var(--hcmue-dark);
+  background: var(--hcmue-cat-bg);
+  color: #111827;
   font-weight: 700;
 }
 
-.data-table tbody tr.row-total {
-  background: var(--hcmue-tint);
+.data-table tbody tr.row-category:hover {
+  background: var(--hcmue-cat-hover);
+}
+
+.data-table tbody tr.row-subgroup,
+.data-table tbody tr.row-subgroup:hover {
+  background: var(--hcmue-subcat-bg);
+  color: #1E293B;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.data-table tbody tr.row-total,
+.data-table tbody tr.row-total:hover {
+  background: var(--hcmue-total-bg);
   color: var(--hcmue-dark);
   font-weight: 700;
-  border-top: 2px solid #BFD5E9;
+  border-top: 1px solid #96C2DF;
 }
 
 .data-table tbody tr.clickable {
@@ -1091,8 +1253,8 @@ button, input, select, textarea {
   width: 18px;
   height: 18px;
   border-radius: 4px;
-  background: rgba(18, 72, 116, 0.12);
-  color: var(--hcmue-dark);
+  background: rgba(17, 24, 39, 0.1);
+  color: #111827;
   font-size: 11px;
   line-height: 1;
   flex-shrink: 0;
