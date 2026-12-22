@@ -243,7 +243,7 @@ INSERT INTO TieuChi (MaTC, MaTCCha, MaHienThi, TenTC, NoiDung, LoaiTieuChi, Diem
 ('TC_I_C2', 'TC_I', 'I.c.2', 'Tham gia các cuộc thi học thuật cấp Khoa (tương đương)', '3 điểm / hoạt động.', 'DiemThuong', 0, 15, TRUE, TRUE),
 ('TC_I_C3', 'TC_I', 'I.c.3', 'Tham gia các cuộc thi học thuật cấp Trường (tương đương)', '4 điểm / hoạt động.', 'DiemThuong', 0, 16, TRUE, TRUE),
 ('TC_I_C4', 'TC_I', 'I.c.4', 'Tham gia các cuộc thi học thuật cấp Tỉnh/Thành (tương đương) trở lên', '5 điểm / hoạt động.', 'DiemThuong', 0, 20, TRUE, TRUE),
-('TC_I_D', 'TC_I', 'I.d', 'Kết quả học tập của học kỳ', 'Xuất sắc: 10 điểm | Giỏi: 8 điểm | Khá: 6 điểm | Trung bình: 5 điểm | Yếu: 3 điểm | Kém: 0 điểm.', 'TieuChiCon', 0, 10, FALSE, TRUE),
+('TC_I_D', 'TC_I', 'I.d', 'Kết quả học tập của học kỳ', 'Xuất sắc: 10 điểm | Giỏi: 8 điểm | Khá: 6 điểm | Trung bình: 5 điểm | Yếu: 3 điểm | Kém: 0 điểm.', 'TieuChiCon', 0, 10, TRUE, TRUE),
 ('TC_I_E', 'TC_I', 'I.e', 'Tinh thần vượt khó, phấn đấu vươn lên trong học tập', 'Khung điểm: 0 đến 3 điểm.', 'TieuChiCon', 0, 3, FALSE, TRUE),
 ('TC_I_F1', 'TC_I', 'I.f.1', 'Khen thưởng thành tích học thuật cấp Khoa (tương đương)', '3 điểm / thành tích.', 'DiemThuong', 0, 12, TRUE, TRUE),
 ('TC_I_F2', 'TC_I', 'I.f.2', 'Khen thưởng thành tích học thuật cấp Trường (tương đương)', '4 điểm / thành tích.', 'DiemThuong', 0, 16, TRUE, TRUE),

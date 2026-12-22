@@ -77,9 +77,6 @@ export const CtssvSchoolApprovalScreen: React.FC<{
       <div className="hcmue-banner">
         <div>
           <h1>DUYỆT TỔNG HỢP ĐIỂM RÈN LUYỆN TOÀN TRƯỜNG &amp; CÔNG BỐ (UC 2.15)</h1>
-          <div className="subtitle">
-            Kiểm tra tiến độ duyệt theo Khoa/Lớp, phê duyệt tổng hợp cấp Trường và công bố kết quả (RBTV7, RBTV9)
-          </div>
         </div>
         <div className="right-meta">
           <select

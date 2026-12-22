@@ -174,9 +174,6 @@ export const CtssvCriteriaScreen: React.FC<{
       <div className="hcmue-banner">
         <div>
           <h1>QUẢN LÝ KHUNG TIÊU CHUẨN &amp; TIÊU CHÍ ĐÁNH GIÁ (UC 2.14)</h1>
-          <div className="subtitle">
-            Cấu hình cây 5 mặt đánh giá, thang điểm tối đa, điểm thưởng/trừ và yêu cầu minh chứng (Tổng trần: {rootTotal} / 100đ – RBTV3)
-          </div>
         </div>
         <div className="right-meta">Tổng điểm 5 mặt: {rootTotal} / 100đ</div>
       </div>

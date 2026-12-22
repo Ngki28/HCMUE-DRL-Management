@@ -159,9 +159,6 @@ export const CvhtApproveClassScreen: React.FC = () => {
       <div className="hcmue-banner">
         <div>
           <h1>DUYỆT BẢNG ĐIỂM RÈN LUYỆN CẤP LỚP &amp; XÁC NHẬN CVHT (UC 2.11)</h1>
-          <div className="subtitle">
-            {isBcs ? 'Ban cán sự lớp' : 'Cố vấn học tập'}: {user?.hoTen} | Lớp phụ trách: {user?.lopPhuTrach} | {user?.donVi}
-          </div>
         </div>
         <div className="right-meta">
           <select

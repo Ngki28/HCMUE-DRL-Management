@@ -103,9 +103,6 @@ export const CvhtAppealsScreen: React.FC = () => {
       <div className="hcmue-banner">
         <div>
           <h1>TIẾP NHẬN &amp; XỬ LÝ PHÚC KHẢO / KHIẾU NẠI SINH VIÊN (UC 2.12)</h1>
-          <div className="subtitle">
-            Xem xét nội dung đơn khiếu nại, minh chứng bổ sung và cập nhật quyết định xử lý (RBTV9)
-          </div>
         </div>
         <div className="right-meta">Đơn chờ xử lý: {pendingCount} đơn</div>
       </div>

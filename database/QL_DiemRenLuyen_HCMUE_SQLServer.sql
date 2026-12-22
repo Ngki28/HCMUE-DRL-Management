@@ -266,7 +266,7 @@ BEGIN
     ('TC_I_C2', 'TC_I', 'I.c.2', N'Tham gia các cuộc thi học thuật cấp Khoa (tương đương)', N'3 điểm / hoạt động.', N'DiemThuong', 0, 15, 1, 1),
     ('TC_I_C3', 'TC_I', 'I.c.3', N'Tham gia các cuộc thi học thuật cấp Trường (tương đương)', N'4 điểm / hoạt động.', N'DiemThuong', 0, 16, 1, 1),
     ('TC_I_C4', 'TC_I', 'I.c.4', N'Tham gia các cuộc thi học thuật cấp Tỉnh/Thành (tương đương) trở lên', N'5 điểm / hoạt động.', N'DiemThuong', 0, 20, 1, 1),
-    ('TC_I_D', 'TC_I', 'I.d', N'Kết quả học tập của học kỳ', N'Xuất sắc: 10 điểm | Giỏi: 8 điểm | Khá: 6 điểm | Trung bình: 5 điểm | Yếu: 3 điểm | Kém: 0 điểm.', N'TieuChiCon', 0, 10, 0, 1),
+    ('TC_I_D', 'TC_I', 'I.d', N'Kết quả học tập của học kỳ', N'Xuất sắc: 10 điểm | Giỏi: 8 điểm | Khá: 6 điểm | Trung bình: 5 điểm | Yếu: 3 điểm | Kém: 0 điểm.', N'TieuChiCon', 0, 10, 1, 1),
     ('TC_I_E', 'TC_I', 'I.e', N'Tinh thần vượt khó, phấn đấu vươn lên trong học tập', N'Khung điểm: 0 đến 3 điểm.', N'TieuChiCon', 0, 3, 0, 1),
     ('TC_I_F1', 'TC_I', 'I.f.1', N'Khen thưởng thành tích học thuật cấp Khoa (tương đương)', N'3 điểm / thành tích.', N'DiemThuong', 0, 12, 1, 1),
     ('TC_I_F2', 'TC_I', 'I.f.2', N'Khen thưởng thành tích học thuật cấp Trường (tương đương)', N'4 điểm / thành tích.', N'DiemThuong', 0, 16, 1, 1),

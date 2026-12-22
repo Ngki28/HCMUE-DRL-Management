@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertDialog, DeleteConfirmDialog, DirtyConfirmDialog } from '../components/Dialogs';
-import { useAuth } from '../context/AuthContext';
 import { apiRequest, formatDateVN, labelTrangThaiDot, toDateInputValue } from '../services/api';
 import { DotDanhGia } from '../types';
 
@@ -40,7 +39,6 @@ const toForm = (d: DotDanhGia): PeriodForm => ({
 export const CtssvPeriodsScreen: React.FC<{
   setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<boolean>) => void;
 }> = ({ setDirtyGuard }) => {
-  const { user } = useAuth();
   const [list, setList] = useState<DotDanhGia[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isNew, setIsNew] = useState(false);
@@ -180,9 +178,6 @@ export const CtssvPeriodsScreen: React.FC<{
       <div className="hcmue-banner">
         <div>
           <h1>QUẢN LÝ CÁC ĐỢT ĐÁNH GIÁ ĐIỂM RÈN LUYỆN (UC 2.13)</h1>
-          <div className="subtitle">
-            Chuyên viên Phòng CTHSSV: {user?.hoTen} | Cấu hình lịch mở/đóng đợt và hạn khiếu nại (RBTV1)
-          </div>
         </div>
         <div className="right-meta">Năm học 2026-2027</div>
       </div>

@@ -148,9 +148,6 @@ export const SvEvidenceScreen: React.FC<{
       <div className="hcmue-banner">
         <div>
           <h1>QUẢN LÝ MINH CHỨNG HOẠT ĐỘNG (UC 2.7 &amp; UC 2.8)</h1>
-          <div className="subtitle">
-            Thêm, cập nhật thay thế và xóa tệp minh chứng gắn với từng tiêu chí (JPG, JPEG, PNG, PDF &lt;= 5 MB – RBTV8)
-          </div>
         </div>
         <div className="right-meta">
           Phiếu #{sheet ? `${sheet.maDot}-${sheet.maPhieu}` : '-'}

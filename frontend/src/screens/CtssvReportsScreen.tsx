@@ -97,9 +97,6 @@ export const CtssvReportsScreen: React.FC = () => {
       <div className="hcmue-banner">
         <div>
           <h1>THỐNG KÊ &amp; XUẤT BÁO CÁO KẾT QUẢ RÈN LUYỆN (UC 2.16)</h1>
-          <div className="subtitle">
-            Lọc dữ liệu theo Đợt, Khoa, Lớp, Xếp loại; hiển thị biểu đồ trực quan và xuất Excel (.xlsx) / PDF thật
-          </div>
         </div>
         <div className="right-meta">Tổng số: {stats?.tongSV ?? 0} phiếu</div>
       </div>

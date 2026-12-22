@@ -92,9 +92,6 @@ export const SvResultAppealScreen: React.FC = () => {
       <div className="hcmue-banner">
         <div>
           <h1>TRA CỨU KẾT QUẢ &amp; GỬI KHIẾU NẠI ĐIỂM RÈN LUYỆN (UC 2.9)</h1>
-          <div className="subtitle">
-            Xem bảng điểm rèn luyện đã công bố và gửi yêu cầu phúc khảo trong thời hạn quy định (RBTV9)
-          </div>
         </div>
         <div className="right-meta">
           Hạn phúc khảo: {selectedSheet ? formatDateVN(selectedSheet.hanKhieuNai) : '-'}

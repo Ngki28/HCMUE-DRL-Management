@@ -16,7 +16,7 @@ export const SvSelfEvaluationScreen: React.FC<{
   onOpenEvidence: (maTC?: string) => void;
   setDirtyGuard: (isDirty: boolean, saveFn: () => Promise<boolean>) => void;
 }> = ({ onOpenEvidence, setDirtyGuard }) => {
-  const { user, activePeriodId, setActivePeriodId } = useAuth();
+  const { activePeriodId, setActivePeriodId } = useAuth();
   const [periods, setPeriods] = useState<DotDanhGia[]>([]);
   const [criteria, setCriteria] = useState<TieuChi[]>([]);
   const [sheet, setSheet] = useState<PhieuDanhGia | null>(null);
@@ -196,7 +196,8 @@ export const SvSelfEvaluationScreen: React.FC<{
   const toggleCategory = (maTC: string) =>
     setCollapsed((prev) => ({ ...prev, [maTC]: !prev[maTC] }));
 
-  const formatScoreRange = (tc: TieuChi) => `${tc.diemToiThieu} → ${tc.diemToiDa}`;
+  const formatScoreRange = (tc: TieuChi) => `${tc.diemToiThieu} – ${tc.diemToiDa}`;
+  const formatMaxScore = (tc: TieuChi) => (tc.loaiTieuChi === 'DiemTru' ? tc.diemToiThieu : tc.diemToiDa);
 
   const canEdit = Boolean(sheet?.coTheChinhSuaSV);
 
@@ -205,9 +206,6 @@ export const SvSelfEvaluationScreen: React.FC<{
       <div className="hcmue-banner">
         <div>
           <h1>PHIẾU TỰ ĐÁNH GIÁ KẾT QUẢ RÈN LUYỆN (UC 2.6 &amp; UC 2.17)</h1>
-          <div className="subtitle">
-            Sinh viên: {user?.hoTen} | MSSV: {user?.maSV} | Lớp: {sheet?.lop || user?.lop || '-'} | {sheet?.khoa || user?.donVi}
-          </div>
         </div>
         <div className="right-meta">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -232,7 +230,7 @@ export const SvSelfEvaluationScreen: React.FC<{
         <div className="action-bar">
           <div className="meta-line">
             Trạng thái phiếu: <strong>{labelTrangThaiPhieu(sheet?.trangThai)}</strong> | Hạn nộp:{' '}
-            <strong>{formatDateVN(sheet?.ngayKetThuc)}</strong> | Quy tắc: Tự động cộng &amp; chặn trần theo từng mặt (RBTV4, RBTV5)
+            <strong>{formatDateVN(sheet?.ngayKetThuc)}</strong>
           </div>
           <div className="action-group">
             <button
@@ -266,13 +264,14 @@ export const SvSelfEvaluationScreen: React.FC<{
             <table className="data-table scoring-table">
               <thead>
                 <tr>
-                  <th style={{ width: 72 }}>Mã TC</th>
+                  <th style={{ width: 68 }}>Mã TC</th>
                   <th className="td-left">Nội dung tiêu chuẩn / tiêu chí đánh giá (5 mặt – {criteria.filter((c) => Boolean(c.maTCCha)).length} mục – 100đ)</th>
-                  <th style={{ width: 92 }}>Khung điểm</th>
-                  <th style={{ width: 98 }}>SV tự chấm</th>
-                  <th style={{ width: 140 }}>Minh chứng</th>
-                  <th style={{ width: 82 }}>Lớp duyệt</th>
-                  <th style={{ width: 72 }}>CVHT</th>
+                  <th style={{ width: 78 }}>Mức điểm</th>
+                  <th style={{ width: 90 }}>Khung điểm</th>
+                  <th style={{ width: 96 }}>SV tự chấm</th>
+                  <th style={{ width: 132 }}>Minh chứng</th>
+                  <th style={{ width: 78 }}>Lớp duyệt</th>
+                  <th style={{ width: 70 }}>CVHT</th>
                 </tr>
               </thead>
               <tbody>
@@ -304,7 +303,8 @@ export const SvSelfEvaluationScreen: React.FC<{
                             </span>
                           </button>
                         </td>
-                        <td className="td-center">0 → {root.diemToiDa}</td>
+                        <td className="td-center">{root.diemToiDa}</td>
+                        <td className="td-center">0 – {root.diemToiDa}</td>
                         <td className="td-center">{calc.byRoot[root.maTC] ?? 0}</td>
                         <td className="td-center">-</td>
                         <td className="td-center">-</td>
@@ -347,6 +347,7 @@ export const SvSelfEvaluationScreen: React.FC<{
                                   <td className="td-center">{group.key}</td>
                                   <td>{SUBGROUP_TITLES[group.key]}</td>
                                   <td className="td-center">-</td>
+                                  <td className="td-center">-</td>
                                   <td className="td-center">{subSvSum}</td>
                                   <td className="td-center">-</td>
                                   <td className="td-center">{subLopSum ?? '-'}</td>
@@ -363,11 +364,7 @@ export const SvSelfEvaluationScreen: React.FC<{
                                   <tr key={k.maTC}>
                                     <td className="td-center">{k.maHienThi}</td>
                                     <td>
-                                      <div>
-                                        {k.tenTC}
-                                        {k.loaiTieuChi === 'DiemThuong' && <span className="status-ok pill-gap">Điểm cộng</span>}
-                                        {k.loaiTieuChi === 'DiemTru' && <span className="status-danger pill-gap">Điểm trừ</span>}
-                                      </div>
+                                      <div>{k.tenTC}</div>
                                       {k.noiDung && <div className="criterion-hint">{k.noiDung}</div>}
                                       {control.kind === 'radio' && (
                                         <div className="hcmue-radio-group" role="radiogroup" aria-label={k.tenTC}>
@@ -393,6 +390,7 @@ export const SvSelfEvaluationScreen: React.FC<{
                                         </div>
                                       )}
                                     </td>
+                                    <td className="td-center">{formatMaxScore(k)}</td>
                                     <td className="td-center">{formatScoreRange(k)}</td>
                                     <td className="td-center">
                                       {control.kind === 'checkbox' ? (
@@ -425,9 +423,7 @@ export const SvSelfEvaluationScreen: React.FC<{
                                       )}
                                     </td>
                                     <td className="td-center">
-                                      {!k.yeuCauMinhChung ? (
-                                        <span className="status-muted">Không bắt buộc</span>
-                                      ) : mcs.length === 0 ? (
+                                      {!k.yeuCauMinhChung ? null : mcs.length === 0 ? (
                                         <button className="btn-link" onClick={() => onOpenEvidence(k.maTC)}>
                                           + Tải tệp
                                         </button>
@@ -453,7 +449,8 @@ export const SvSelfEvaluationScreen: React.FC<{
                 <tr className="row-total">
                   <td className="td-center">-</td>
                   <td>Tổng điểm đánh giá</td>
-                  <td className="td-center">0 → 100</td>
+                  <td className="td-center">100</td>
+                  <td className="td-center">0 – 100</td>
                   <td className="td-center">{calc.total}</td>
                   <td className="td-center">-</td>
                   <td className="td-center">{sheet?.diemLopDuyet ?? '-'}</td>
@@ -462,6 +459,7 @@ export const SvSelfEvaluationScreen: React.FC<{
                 <tr className="row-total">
                   <td className="td-center">-</td>
                   <td>Xếp loại</td>
+                  <td className="td-center">-</td>
                   <td className="td-center">-</td>
                   <td className="td-center">{calc.rank}</td>
                   <td className="td-center">-</td>

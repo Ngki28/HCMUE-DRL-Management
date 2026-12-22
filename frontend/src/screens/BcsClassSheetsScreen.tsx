@@ -148,9 +148,6 @@ export const BcsClassSheetsScreen: React.FC<{
       <div className="hcmue-banner">
         <div>
           <h1>QUẢN LÝ PHIẾU ĐÁNH GIÁ RÈN LUYỆN CẤP LỚP (UC 2.10)</h1>
-          <div className="subtitle">
-            Ban cán sự: {user?.hoTen} | Phụ trách lớp: {user?.lopPhuTrach} | {user?.donVi}
-          </div>
         </div>
         <div className="right-meta">
           <select

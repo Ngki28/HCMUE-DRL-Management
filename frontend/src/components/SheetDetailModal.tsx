@@ -166,9 +166,10 @@ export const SheetDetailModal: React.FC<{
                 <table className="data-table scoring-table">
                   <thead>
                     <tr>
-                      <th style={{ width: 72 }}>Mã</th>
+                      <th style={{ width: 68 }}>Mã</th>
                       <th className="td-left">Nội dung tiêu chí</th>
-                      <th style={{ width: 92 }}>Khung điểm</th>
+                      <th style={{ width: 78 }}>Mức điểm</th>
+                      <th style={{ width: 90 }}>Khung điểm</th>
                       <th style={{ width: 100 }}>MC</th>
                       <th style={{ width: 78 }}>SV chấm</th>
                       <th style={{ width: 82 }}>Lớp duyệt</th>
@@ -180,7 +181,7 @@ export const SheetDetailModal: React.FC<{
                   <tbody>
                     {groupedRows.length === 0 ? (
                       <tr>
-                        <td colSpan={canEdit ? 9 : 7} className="td-center muted">
+                        <td colSpan={canEdit ? 10 : 8} className="td-center muted">
                           Không có tiêu chí nào khớp bộ lọc.
                         </td>
                       </tr>
@@ -189,29 +190,26 @@ export const SheetDetailModal: React.FC<{
                         <React.Fragment key={root.maTC}>
                           <tr className="row-category">
                             <td className="td-center">{root.maHienThi}</td>
-                            <td colSpan={canEdit ? 8 : 6}>
+                            <td colSpan={canEdit ? 9 : 7}>
                               {root.tenTC} (Tối đa {root.diemToiDa}đ – {items.length} mục)
                             </td>
                           </tr>
                           {items.map((ct) => (
                             <tr key={ct.maTC}>
                               <td className="td-center">{ct.maHienThi}</td>
-                              <td>
-                                {ct.tenTC}
-                                {ct.loaiTieuChi === 'DiemThuong' && <span className="status-ok pill-gap">Điểm cộng</span>}
-                                {ct.loaiTieuChi === 'DiemTru' && <span className="status-danger pill-gap">Điểm trừ</span>}
+                              <td>{ct.tenTC}</td>
+                              <td className="td-center">
+                                {ct.loaiTieuChi === 'DiemTru' ? ct.diemToiThieu : ct.diemToiDa}
                               </td>
                               <td className="td-center">
-                                {ct.diemToiThieu} → {ct.diemToiDa}
+                                {ct.diemToiThieu} – {ct.diemToiDa}
                               </td>
                               <td className="td-center">
                                 {ct.yeuCauMinhChung ? (
                                   <span className={ct.soMinhChungHopLe ? 'status-ok' : 'status-warn'}>
                                     {ct.soMinhChungHopLe || 0}/{ct.soMinhChung || 0} hợp lệ
                                   </span>
-                                ) : (
-                                  <span className="status-muted">Không BB</span>
-                                )}
+                                ) : null}
                               </td>
                               <td className="td-center">{ct.diemSVTuCham}</td>
                               <td className="td-center">{ct.diemLopDuyet ?? '-'}</td>
