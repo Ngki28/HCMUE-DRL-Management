@@ -22,11 +22,16 @@ export const LoginScreen: React.FC = () => {
     tone: 'info',
   });
 
-  useEffect(() => {
+  const loadBanner = () => {
+    setBannerLoading(true);
     apiRequest<DotDanhGia>('/auth/banner-info')
       .then((d) => { if (d) setBanner(d); })
       .catch(() => setBanner(null))
       .finally(() => setBannerLoading(false));
+  };
+
+  useEffect(() => {
+    loadBanner();
   }, []);
 
   const handleRoleChange = (nextRole: UserRole) => {
@@ -178,7 +183,7 @@ export const LoginScreen: React.FC = () => {
 
           <div className="notice-box">
             {bannerLoading ? (
-              'Đang tải thông tin đợt đánh giá hiện hành...'
+              'Đang kết nối máy chủ và tải thông tin đợt đánh giá (lần mở đầu tiên trên Render có thể mất 30–50 giây)...'
             ) : banner ? (
               <>
                 Thông báo: Đợt đánh giá <strong>{banner.tenDot}</strong> hiện{' '}
@@ -189,7 +194,12 @@ export const LoginScreen: React.FC = () => {
                     : `ở trạng thái ${banner.trangThai}.`}
               </>
             ) : (
-              'Thông báo: Chưa kết nối được CSDL Neon PostgreSQL. Vui lòng cấu hình DATABASE_URL trong .env và khởi chạy backend.'
+              <>
+                Chưa kết nối được máy chủ API hoặc CSDL Neon PostgreSQL. Nếu dịch vụ Render vừa khởi động lại, vui lòng chờ vài giây rồi thử lại.{' '}
+                <button type="button" className="btn-link" onClick={loadBanner}>
+                  Thử kết nối lại
+                </button>
+              </>
             )}
           </div>
         </form>

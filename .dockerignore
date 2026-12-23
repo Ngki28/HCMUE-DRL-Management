@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+frontend
+**/bin
+**/obj
+**/node_modules
+**/*.user
+.vs
+README.md

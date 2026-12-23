@@ -1,4 +1,13 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+function resolveApiBase(raw?: string): string {
+  const cleaned = (raw || '').trim().replace(/\/+$/, '');
+  if (!cleaned) return '/api';
+  if ((cleaned.startsWith('http://') || cleaned.startsWith('https://')) && !cleaned.toLowerCase().endsWith('/api')) {
+    return `${cleaned}/api`;
+  }
+  return cleaned;
+}
+
+const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL as string | undefined);
 
 let authToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;

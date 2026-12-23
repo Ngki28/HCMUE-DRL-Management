@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: hcmue-drl-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_ISSUER
+        value: HCMUE.DRL.API
+      - key: JWT_AUDIENCE
+        value: HCMUE.DRL.Web
+      - key: CORS_ORIGINS
+        value: https://*.vercel.app,http://localhost:5173

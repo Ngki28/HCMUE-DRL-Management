@@ -15,6 +15,12 @@ DependencyInjection.LoadDotEnv(
 
 var builder = WebApplication.CreateBuilder(args);
 
+var portEnv = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(portEnv) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{portEnv.Trim()}");
+}
+
 var connectionString =
     Environment.GetEnvironmentVariable("DATABASE_URL")
     ?? builder.Configuration.GetConnectionString("DefaultConnection")
@@ -44,13 +50,16 @@ builder.Services.AddControllers()
     });
 
 var corsRaw = Environment.GetEnvironmentVariable("CORS_ORIGINS") ?? "http://localhost:5173,http://127.0.0.1:5173";
-var corsOrigins = corsRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+var corsOrigins = corsRaw
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(o => o.TrimEnd('/'))
+    .ToArray();
 
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins(corsOrigins)
+        policy.SetIsOriginAllowed(origin => IsOriginAllowed(origin, corsOrigins))
               .AllowAnyHeader()
               .AllowAnyMethod()
               .WithExposedHeaders("Content-Disposition");
@@ -135,6 +144,33 @@ static string FindDefaultSqlPath()
         Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "..", "database", "QL_DiemRenLuyen_HCMUE_PostgreSQL.sql"),
     };
     return candidates.FirstOrDefault(File.Exists) ?? candidates[0];
+}
+
+static bool IsOriginAllowed(string origin, string[] patterns)
+{
+    if (string.IsNullOrWhiteSpace(origin)) return false;
+    var normalized = origin.Trim().TrimEnd('/');
+    foreach (var pattern in patterns)
+    {
+        if (string.Equals(pattern, "*", StringComparison.Ordinal))
+            return true;
+        if (string.Equals(normalized, pattern, StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (pattern.StartsWith("https://*.", StringComparison.OrdinalIgnoreCase) ||
+            pattern.StartsWith("http://*.", StringComparison.OrdinalIgnoreCase))
+        {
+            var schemeEnd = pattern.IndexOf("://", StringComparison.Ordinal);
+            var expectedScheme = pattern[..schemeEnd];
+            var suffix = pattern[(schemeEnd + 4)..]; // keeps leading '.'
+            if (Uri.TryCreate(normalized, UriKind.Absolute, out var uri) &&
+                string.Equals(uri.Scheme, expectedScheme, StringComparison.OrdinalIgnoreCase) &&
+                uri.Host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 public sealed record JwtSettings(string Secret, string Issuer, string Audience);
